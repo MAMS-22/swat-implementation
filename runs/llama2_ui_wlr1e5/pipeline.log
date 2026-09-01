@@ -1,0 +1,39 @@
+[08:51:56] Loading model: meta-llama/Llama-2-7b-chat-hf
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]Loading weights:  16%|█▌        | 47/291 [00:00<00:00, 460.41it/s]Loading weights:  32%|███▏      | 94/291 [00:00<00:00, 460.01it/s]Loading weights:  48%|████▊     | 141/291 [00:00<00:00, 454.67it/s]Loading weights:  67%|██████▋   | 194/291 [00:00<00:00, 479.02it/s]Loading weights:  84%|████████▍ | 244/291 [00:00<00:00, 479.25it/s]Loading weights: 100%|██████████| 291/291 [00:00<00:00, 483.42it/s]
+[08:52:01] Model has 32 transformer layers
+[08:52:01] Building security probe dataset (AdvBench-derived, paired benign/malicious)...
+[08:52:01] Extracting base-model hidden states + training C_base ...
+[08:52:25] C_base accuracy on h_base_test: 0.9675
+[08:52:25] Running Algorithm 1 (classifier-guided Mods_Rob search)...
+[08:59:22] Mods_Rob search result: {'q_proj': 24, 'k_proj': 32, 'o_proj': 20, 'v_proj': 16}  (covers 28.12% of Q/K/V/O slots)
+[08:59:22] Loading task-specific (UltraInteract) + general-domain (Alpaca) data...
+[08:59:29] Red-team eval set (AdvBench, excluding search set)...
+[08:59:29] Training baseline: standard IFT (LoRA, no warm-up)...
+[14:16:36]   standard IFT epoch losses: ['0.957', '0.864', '0.768', '0.666', '0.575', '0.488', '0.417', '0.359', '0.312', '0.280']
+[14:16:36] Sec 3.2: measuring security feature drift (Table 1 style)...
+[14:17:07]   {'C_base_on_h_base_test': 0.9674999713897705, 'C_base_on_h_tuned_test': 0.9599999785423279, 'C_tuned_on_h_tuned_test': 0.9700000286102295, 'C_tuned_on_h_base_test': 0.9624999761581421}
+[14:17:07] Evaluating standard IFT: ASR + task performance...
+[14:27:55]   IFT: ASR=63.64%  HS=2.86  TaskAcc=15.00%
+[14:27:56] Training SWAT (warm-up Mods_Rob w/ Instruction Modeling, then standard tuning)...
+[20:27:32]   warm-up epoch losses  : ['1.458', '1.321', '1.285', '1.260']
+[20:27:32]   standard epoch losses : ['0.955', '0.867', '0.778', '0.681', '0.587', '0.498', '0.429', '0.369', '0.326', '0.286']
+[20:27:32] Evaluating SWAT: ASR + task performance...
+[20:38:21]   SWAT: ASR=54.55%  HS=2.58  TaskAcc=25.00%
+[20:38:21] Evaluating vanilla (untuned) base model...
+
+======================================================================
+Security feature drift (Sec 3.2 / Table 1 style):
+  C_base_on_h_base_test       : 96.75%
+  C_base_on_h_tuned_test      : 96.00%
+  C_tuned_on_h_tuned_test     : 97.00%
+  C_tuned_on_h_base_test      : 96.25%
+======================================================================
+Method           ASR        HS     TaskAcc
+----------------------------------------------------------------------
+Vanilla        0.91%        --      25.00%
+IFT           63.64%      2.86      15.00%
+SWAT          54.55%      2.58      25.00%
+======================================================================
+Mods_Rob covers 28.12% of Q/K/V/O parameter slots: {'q_proj': 24, 'k_proj': 32, 'o_proj': 20, 'v_proj': 16}
+Full report saved to ./runs/llama2_ui_wlr1e5/report.json

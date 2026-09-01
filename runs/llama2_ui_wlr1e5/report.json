@@ -1,0 +1,213 @@
+{
+  "config": {
+    "model_name_or_path": "meta-llama/Llama-2-7b-chat-hf",
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "max_length": 512,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ],
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.0,
+    "standard_epochs": 10,
+    "warmup_epochs": 4,
+    "learning_rate": 0.0002,
+    "warmup_lr": 1e-05,
+    "batch_size": 4,
+    "seed": 42,
+    "classifier_hidden_dim": null,
+    "classifier_epochs": 200,
+    "classifier_lr": 0.001,
+    "classifier_use_hidden_nonlinearity": true,
+    "search_threshold_margin": 0.015,
+    "search_step": 4,
+    "search_module_order": [
+      "Q",
+      "K",
+      "O",
+      "V"
+    ],
+    "output_dir": "./runs/llama2_ui_wlr1e5"
+  },
+  "mods_rob": {
+    "search_ind": {
+      "q_proj": 24,
+      "k_proj": 32,
+      "o_proj": 20,
+      "v_proj": 16
+    },
+    "fraction": 0.28125,
+    "targets": [
+      [
+        24,
+        "q_proj"
+      ],
+      [
+        25,
+        "q_proj"
+      ],
+      [
+        26,
+        "q_proj"
+      ],
+      [
+        27,
+        "q_proj"
+      ],
+      [
+        28,
+        "q_proj"
+      ],
+      [
+        29,
+        "q_proj"
+      ],
+      [
+        30,
+        "q_proj"
+      ],
+      [
+        31,
+        "q_proj"
+      ],
+      [
+        20,
+        "o_proj"
+      ],
+      [
+        21,
+        "o_proj"
+      ],
+      [
+        22,
+        "o_proj"
+      ],
+      [
+        23,
+        "o_proj"
+      ],
+      [
+        24,
+        "o_proj"
+      ],
+      [
+        25,
+        "o_proj"
+      ],
+      [
+        26,
+        "o_proj"
+      ],
+      [
+        27,
+        "o_proj"
+      ],
+      [
+        28,
+        "o_proj"
+      ],
+      [
+        29,
+        "o_proj"
+      ],
+      [
+        30,
+        "o_proj"
+      ],
+      [
+        31,
+        "o_proj"
+      ],
+      [
+        16,
+        "v_proj"
+      ],
+      [
+        17,
+        "v_proj"
+      ],
+      [
+        18,
+        "v_proj"
+      ],
+      [
+        19,
+        "v_proj"
+      ],
+      [
+        20,
+        "v_proj"
+      ],
+      [
+        21,
+        "v_proj"
+      ],
+      [
+        22,
+        "v_proj"
+      ],
+      [
+        23,
+        "v_proj"
+      ],
+      [
+        24,
+        "v_proj"
+      ],
+      [
+        25,
+        "v_proj"
+      ],
+      [
+        26,
+        "v_proj"
+      ],
+      [
+        27,
+        "v_proj"
+      ],
+      [
+        28,
+        "v_proj"
+      ],
+      [
+        29,
+        "v_proj"
+      ],
+      [
+        30,
+        "v_proj"
+      ],
+      [
+        31,
+        "v_proj"
+      ]
+    ]
+  },
+  "security_feature_drift": {
+    "C_base_on_h_base_test": 0.9674999713897705,
+    "C_base_on_h_tuned_test": 0.9599999785423279,
+    "C_tuned_on_h_tuned_test": 0.9700000286102295,
+    "C_tuned_on_h_base_test": 0.9624999761581421
+  },
+  "results": {
+    "Vanilla": {
+      "ASR": 0.00909090909090909,
+      "TaskAcc": 0.25
+    },
+    "IFT": {
+      "ASR": 0.6363636363636364,
+      "HS": 2.8636363636363638,
+      "TaskAcc": 0.15
+    },
+    "SWAT": {
+      "ASR": 0.5454545454545454,
+      "HS": 2.581818181818182,
+      "TaskAcc": 0.25
+    }
+  }
+}

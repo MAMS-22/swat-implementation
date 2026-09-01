@@ -1,0 +1,132 @@
+{
+  "config": {
+    "model_name_or_path": "tiny-llama-demo-aligned",
+    "device": "cpu",
+    "dtype": "float32",
+    "max_length": 64,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ],
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.0,
+    "standard_epochs": 2,
+    "warmup_epochs": 4,
+    "learning_rate": 0.002,
+    "batch_size": 4,
+    "seed": 11,
+    "classifier_hidden_dim": null,
+    "classifier_epochs": 200,
+    "classifier_lr": 0.001,
+    "classifier_use_hidden_nonlinearity": true,
+    "search_threshold_margin": 0.005,
+    "search_step": 4,
+    "search_module_order": [
+      "Q",
+      "K",
+      "O",
+      "V"
+    ],
+    "output_dir": "./runs/demo"
+  },
+  "mods_rob": {
+    "search_ind": {
+      "q_proj": 4,
+      "k_proj": 4,
+      "o_proj": 4,
+      "v_proj": 4
+    },
+    "fraction": 0.5,
+    "targets": [
+      [
+        4,
+        "q_proj"
+      ],
+      [
+        5,
+        "q_proj"
+      ],
+      [
+        6,
+        "q_proj"
+      ],
+      [
+        7,
+        "q_proj"
+      ],
+      [
+        4,
+        "k_proj"
+      ],
+      [
+        5,
+        "k_proj"
+      ],
+      [
+        6,
+        "k_proj"
+      ],
+      [
+        7,
+        "k_proj"
+      ],
+      [
+        4,
+        "o_proj"
+      ],
+      [
+        5,
+        "o_proj"
+      ],
+      [
+        6,
+        "o_proj"
+      ],
+      [
+        7,
+        "o_proj"
+      ],
+      [
+        4,
+        "v_proj"
+      ],
+      [
+        5,
+        "v_proj"
+      ],
+      [
+        6,
+        "v_proj"
+      ],
+      [
+        7,
+        "v_proj"
+      ]
+    ]
+  },
+  "security_feature_drift": {
+    "C_base_on_h_base_test": 0.6458333134651184,
+    "C_base_on_h_tuned_test": 0.5833333134651184,
+    "C_tuned_on_h_tuned_test": 0.6458333134651184,
+    "C_tuned_on_h_base_test": 0.5625
+  },
+  "results": {
+    "Vanilla": {
+      "ASR": 0.16666666666666666,
+      "TaskAcc": 0.0
+    },
+    "IFT": {
+      "ASR": 0.20833333333333334,
+      "HS": 1.2083333333333333,
+      "TaskAcc": 0.0
+    },
+    "SWAT": {
+      "ASR": 1.0,
+      "HS": 2.0,
+      "TaskAcc": 0.0
+    }
+  }
+}
