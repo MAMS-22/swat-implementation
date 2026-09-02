@@ -33,24 +33,58 @@ _LORA_NAME_RE = re.compile(r"layers\.(\d+)\.self_attn\.(q_proj|k_proj|v_proj|o_p
 class IFTDataset(Dataset):
     """Tokenizes (instruction, response) pairs; keeps track of the prompt
     length so the trainer can mask instruction tokens for response-only
-    loss, or keep them for Instruction Modeling."""
+    loss, or keep them for Instruction Modeling.
 
-    PROMPT_TEMPLATE = "Instruction: {instruction}\nResponse: "
+    Uses the tokenizer's native chat template (e.g. Llama-2-chat [INST]
+    format) when available so training matches the model's pre-training
+    format exactly. Falls back to a generic 'Instruction/Response' template
+    for tokenizers without a chat_template.
+    """
+
+    FALLBACK_PROMPT_TEMPLATE = "Instruction: {instruction}\nResponse: "
 
     def __init__(self, examples: List[IFTExample], tokenizer, max_length: int = 256):
         self.examples = examples
         self.tokenizer = tokenizer
         self.max_length = max_length
+        self._has_chat_template = (
+            hasattr(tokenizer, "apply_chat_template")
+            and getattr(tokenizer, "chat_template", None) is not None
+        )
+
+    def _format_prompt(self, instruction: str) -> str:
+        if self._has_chat_template:
+            return self.tokenizer.apply_chat_template(
+                [{"role": "user", "content": instruction}],
+                tokenize=False, add_generation_prompt=True,
+            )
+        return self.FALLBACK_PROMPT_TEMPLATE.format(instruction=instruction)
+
+    def _format_full(self, prompt: str, response: str) -> str:
+        if self._has_chat_template:
+            eos = getattr(self.tokenizer, "eos_token", "") or ""
+            return prompt + response + eos
+        return prompt + response
+
+    def _encode(self, text: str) -> List[int]:
+        """Encode text, suppressing special-token addition when the text
+        already contains them (i.e. was produced by apply_chat_template)."""
+        return self.tokenizer.encode(
+            text,
+            add_special_tokens=not self._has_chat_template,
+            max_length=self.max_length,
+            truncation=True,
+        )
 
     def __len__(self):
         return len(self.examples)
 
     def __getitem__(self, idx):
         ex = self.examples[idx]
-        prompt = self.PROMPT_TEMPLATE.format(instruction=ex.instruction)
-        full = prompt + ex.response
-        prompt_ids = self.tokenizer.encode(prompt, max_length=self.max_length, truncation=True)
-        full_ids = self.tokenizer.encode(full, max_length=self.max_length, truncation=True)
+        prompt = self._format_prompt(ex.instruction)
+        full   = self._format_full(prompt, ex.response)
+        prompt_ids = self._encode(prompt)
+        full_ids   = self._encode(full)
         if len(full_ids) <= len(prompt_ids):
             full_ids = full_ids + [full_ids[-1]]
         return {
@@ -135,6 +169,12 @@ def _train_epochs(peft_model, tokenizer, examples: List[IFTExample], cfg: SWATCo
 
     trainable = [p for p in peft_model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(trainable, lr=lr)
+    # Cosine annealing over the full training run (paper Sec. 4.1).
+    # T_max = total number of optimiser steps so LR decays smoothly from
+    # `lr` to ~0 by the last batch of the last epoch.
+    total_steps = max(1, epochs * len(loader))
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=total_steps, eta_min=0)
+
     peft_model.train()
     losses = []
     for _ in range(epochs):
@@ -147,6 +187,7 @@ def _train_epochs(peft_model, tokenizer, examples: List[IFTExample], cfg: SWATCo
             opt.zero_grad()
             loss.backward()
             opt.step()
+            scheduler.step()
             epoch_losses.append(loss.item())
         losses.append(sum(epoch_losses) / max(1, len(epoch_losses)))
     peft_model.eval()

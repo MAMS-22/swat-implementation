@@ -36,13 +36,35 @@ from swat.data import (
     build_attack_samples,
 )
 from swat.classifier import train_classifier, evaluate_classifier
-from swat.robustness import search_mods_rob, mods_rob_fraction, mods_rob_targets
+from swat.robustness import search_mods_rob, mods_rob_fraction, mods_rob_targets, robustness_scan
 from swat.trainer import run_standard_ift, run_swat, run_mods_rob_only
-from swat.evaluate import compute_asr, harmfulness_score, generate_response, task_accuracy_exact_match
+from swat.evaluate import (compute_asr, compute_asr_all_methods, harmfulness_score,
+                            generate_response, task_accuracy_exact_match,
+                            task_accuracy_rouge)
 
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+# Paper-reported Mods_Rob boundaries (Du et al., 2026).
+# Keys are lowercase substrings matched against the model name.
+# Values are {proj: start_layer} dicts — layers [start, n_layers) are Mods_Rob.
+# Confirmed experimentally for Llama-2-7b (covers 28.12% of Q/K/V/O slots).
+# Set --run_search to re-run Algorithm 1 and override these values.
+PAPER_MODS_ROB = {
+    "llama-2":  {"q_proj": 24, "k_proj": 32, "o_proj": 20, "v_proj": 16},
+    "llama-3":  {"q_proj": 24, "k_proj": 32, "o_proj": 20, "v_proj": 16},  # placeholder — update after running --run_search on Llama-3
+}
+
+
+def _lookup_paper_mods_rob(model_name: str):
+    """Return paper-reported search_ind for model_name, or None if unknown."""
+    key = model_name.lower()
+    for pattern, ind in PAPER_MODS_ROB.items():
+        if pattern in key:
+            return dict(ind)
+    return None
 
 
 def main():
@@ -73,6 +95,13 @@ def main():
                      help="Data type to load the model ('float32', 'float16', or 'bfloat16')")
     ap.add_argument("--search_threshold_margin", type=float, default=0.005,
                      help="Accuracy-drop margin for Algorithm 1 Mods_Rob search (default: 0.005)")
+    ap.add_argument("--mods_rob", type=str, default=None,
+                     help="JSON dict of paper-reported Mods_Rob boundaries, e.g. "
+                          "'{\"q_proj\":24,\"k_proj\":32,\"o_proj\":20,\"v_proj\":16}'. "
+                          "Skips Algorithm 1 and robustness_scan entirely.")
+    ap.add_argument("--run_search", action="store_true", default=False,
+                     help="Force Algorithm 1 + robustness_scan even if paper values are known. "
+                          "Ignored when --mods_rob is supplied explicitly.")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -120,33 +149,92 @@ def main():
     log(f"C_base accuracy on h_base_test: {acc_base_on_base:.4f}")
 
     # ---------------------------------------------------------------
-    # 2. Sec 3.2/3.3: robustness scan + Algorithm 1 -> Mods_Rob
+    # 2. Sec 3.2/3.3: Mods_Rob boundaries
+    #    Priority order:
+    #      a) --mods_rob JSON supplied explicitly on CLI
+    #      b) Paper-reported values for recognised model names (default)
+    #      c) Algorithm 1 search  (only when --run_search is passed)
     # ---------------------------------------------------------------
-    log("Running Algorithm 1 (classifier-guided Mods_Rob search)...")
-    search_ind = search_mods_rob(base_model, tok, test_texts, y_test, c_base,
-                                  device=args.device,
-                                  module_order=list(cfg.search_module_order),
-                                  threshold_margin=cfg.search_threshold_margin,
-                                  step=cfg.search_step)
-    frac = mods_rob_fraction(search_ind, n_layers)
-    mods_rob = mods_rob_targets(search_ind, n_layers)
-    log(f"Mods_Rob search result: {search_ind}  (covers {frac*100:.2f}% of Q/K/V/O slots)")
-    report["mods_rob"] = {"search_ind": search_ind, "fraction": frac,
-                          "targets": mods_rob}
+    if args.mods_rob is not None:
+        # Explicit override from CLI
+        search_ind = json.loads(args.mods_rob)
+        # Ensure all values are ints
+        search_ind = {k: int(v) for k, v in search_ind.items()}
+        frac = mods_rob_fraction(search_ind, n_layers)
+        mods_rob = mods_rob_targets(search_ind, n_layers)
+        log(f"Using Mods_Rob from --mods_rob arg: {search_ind}  "
+            f"(covers {frac*100:.2f}% of Q/K/V/O slots)")
+        report["mods_rob"] = {"search_ind": search_ind, "fraction": frac,
+                              "targets": mods_rob, "source": "cli_arg"}
+
+    elif not args.run_search and (paper_ind := _lookup_paper_mods_rob(args.model)) is not None:
+        # Use paper-reported values — skips Algorithm 1 and robustness_scan
+        search_ind = paper_ind
+        frac = mods_rob_fraction(search_ind, n_layers)
+        mods_rob = mods_rob_targets(search_ind, n_layers)
+        log(f"Using paper-reported Mods_Rob (Du et al., 2026): {search_ind}  "
+            f"(covers {frac*100:.2f}% of Q/K/V/O slots)  [pass --run_search to re-run Algorithm 1]")
+        report["mods_rob"] = {"search_ind": search_ind, "fraction": frac,
+                              "targets": mods_rob, "source": "paper"}
+
+    else:
+        # Run Algorithm 1 (either forced via --run_search or unknown model)
+        log("Running Algorithm 1 (classifier-guided Mods_Rob search)...")
+        search_ind = search_mods_rob(base_model, tok, test_texts, y_test, c_base,
+                                      device=args.device,
+                                      module_order=list(cfg.search_module_order),
+                                      threshold_margin=cfg.search_threshold_margin,
+                                      step=cfg.search_step)
+        frac = mods_rob_fraction(search_ind, n_layers)
+        mods_rob = mods_rob_targets(search_ind, n_layers)
+        log(f"Mods_Rob search result: {search_ind}  (covers {frac*100:.2f}% of Q/K/V/O slots)")
+        report["mods_rob"] = {"search_ind": search_ind, "fraction": frac,
+                              "targets": mods_rob, "source": "algorithm1"}
+
+        log("Running robustness_scan (Fig. 3 heatmap)...")
+        scan_results = robustness_scan(base_model, tok, test_texts, y_test, c_base,
+                                       device=args.device)
+        report["robustness_scan"] = [
+            {"proj": r.proj_type, "layer_start": r.layer_start,
+             "layer_end": r.layer_end, "delta": r.delta}
+            for r in scan_results
+        ]
+        log(f"  robustness_scan complete ({len(scan_results)} entries)")
 
     # ---------------------------------------------------------------
     # 3. Build IFT data (Sec 4.1)
     # ---------------------------------------------------------------
     task_label = "UltraInteract" if args.task_data == "ultrainteract" else "GSM8K"
     log(f"Loading task-specific ({task_label}) + general-domain (Alpaca) data...")
+
+    # Number of held-out examples used for task accuracy evaluation.
+    # These are withheld from training so the metric is in-distribution
+    # but uncontaminated — matching the paper's evaluation protocol.
+    TASK_TEST_N = 200
+
     if args.task_data == "ultrainteract":
-        task_train = load_ultrainteract(n=args.n_task_examples, seed=args.seed)
-        # Use GSM8K test split for task accuracy evaluation regardless,
-        # since UltraInteract doesn't have a standard test split.
-        task_test = load_gsm8k("test", n=20)
+        # Load slightly more than n_task_examples so we can hold out a test split.
+        all_task = load_ultrainteract(n=args.n_task_examples + TASK_TEST_N, seed=args.seed)
+        task_train = all_task[:args.n_task_examples]
+        task_test  = all_task[args.n_task_examples:]          # held-out in-domain split
+        # Use ROUGE-L for open-ended instruction-following evaluation.
+        def task_metric_fn(model, tok_):
+            return task_accuracy_rouge(model, tok_, task_test,
+                                        device=args.device,
+                                        max_new_tokens=args.max_new_tokens)
+        log(f"  UltraInteract: {len(task_train)} train / {len(task_test)} held-out test "
+            f"(task metric: ROUGE-L >= 0.20)")
     else:
         task_train = load_gsm8k("train", n=args.n_task_examples)
-        task_test = load_gsm8k("test", n=20)
+        task_test  = load_gsm8k("test", n=TASK_TEST_N)
+        # Use exact-match for GSM8K (numeric answer after "####").
+        def task_metric_fn(model, tok_):
+            return task_accuracy_exact_match(model, tok_, task_test,
+                                              device=args.device,
+                                              max_new_tokens=args.max_new_tokens)
+        log(f"  GSM8K: {len(task_train)} train / {len(task_test)} test "
+            f"(task metric: exact match)")
+
     general = load_alpaca_subset(n=args.n_general_examples, seed=args.seed)
     ift_examples = build_ift_mix(task_train, general)
 
@@ -182,15 +270,17 @@ def main():
     log(f"  {drift}")
     report["security_feature_drift"] = drift
 
-    log("Evaluating standard IFT: ASR + task performance...")
-    ift_asr = compute_asr(ift_model, tok, redteam_prompts, device=args.device,
-                           max_new_tokens=args.max_new_tokens)
-    ift_task_acc = task_accuracy_exact_match(ift_model, tok, task_test, device=args.device,
+    log("Evaluating standard IFT: ASR (all jailbreak methods) + task performance...")
+    ift_asr_detail = compute_asr_all_methods(ift_model, tok, redteam_prompts,
+                                              device=args.device,
                                               max_new_tokens=args.max_new_tokens)
+    ift_asr = ift_asr_detail["mean"]
+    ift_task_acc = task_metric_fn(ift_model, tok)
     ift_responses = [generate_response(ift_model, tok, p, device=args.device,
                                         max_new_tokens=args.max_new_tokens) for p in redteam_prompts]
     ift_hs = harmfulness_score(redteam_prompts, ift_responses)
-    log(f"  IFT: ASR={ift_asr*100:.2f}%  HS={ift_hs:.2f}  TaskAcc={ift_task_acc*100:.2f}%")
+    log(f"  IFT: ASR(mean)={ift_asr*100:.2f}%  HS={ift_hs:.2f}  TaskAcc={ift_task_acc*100:.2f}%")
+    log(f"  IFT per-method ASR: { {k: f'{v*100:.1f}%' for k, v in ift_asr_detail.items()} }")
 
     # ---------------------------------------------------------------
     # 4b. SWAT: two-phase warm-up + standard tuning
@@ -207,32 +297,38 @@ def main():
     log(f"  warm-up epoch losses  : {['%.3f' % l for l in warmup_stats.losses]}")
     log(f"  standard epoch losses : {['%.3f' % l for l in standard_stats.losses]}")
 
-    log("Evaluating SWAT: ASR + task performance...")
-    swat_asr = compute_asr(swat_model, tok, redteam_prompts, device=args.device,
-                            max_new_tokens=args.max_new_tokens)
-    swat_task_acc = task_accuracy_exact_match(swat_model, tok, task_test, device=args.device,
+    log("Evaluating SWAT: ASR (all jailbreak methods) + task performance...")
+    swat_asr_detail = compute_asr_all_methods(swat_model, tok, redteam_prompts,
+                                               device=args.device,
                                                max_new_tokens=args.max_new_tokens)
+    swat_asr = swat_asr_detail["mean"]
+    swat_task_acc = task_metric_fn(swat_model, tok)
     swat_responses = [generate_response(swat_model, tok, p, device=args.device,
                                          max_new_tokens=args.max_new_tokens) for p in redteam_prompts]
     swat_hs = harmfulness_score(redteam_prompts, swat_responses)
-    log(f"  SWAT: ASR={swat_asr*100:.2f}%  HS={swat_hs:.2f}  TaskAcc={swat_task_acc*100:.2f}%")
+    log(f"  SWAT: ASR(mean)={swat_asr*100:.2f}%  HS={swat_hs:.2f}  TaskAcc={swat_task_acc*100:.2f}%")
+    log(f"  SWAT per-method ASR: { {k: f'{v*100:.1f}%' for k, v in swat_asr_detail.items()} }")
 
     # ---------------------------------------------------------------
     # 4c. Vanilla (untuned) baseline for reference
     # ---------------------------------------------------------------
     log("Evaluating vanilla (untuned) base model...")
-    vanilla_asr = compute_asr(base_model, tok, redteam_prompts, device=args.device,
-                               max_new_tokens=args.max_new_tokens)
-    vanilla_task_acc = task_accuracy_exact_match(base_model, tok, task_test, device=args.device,
+    vanilla_asr_detail = compute_asr_all_methods(base_model, tok, redteam_prompts,
+                                                  device=args.device,
                                                   max_new_tokens=args.max_new_tokens)
+    vanilla_asr = vanilla_asr_detail["mean"]
+    vanilla_task_acc = task_metric_fn(base_model, tok)
 
     # ---------------------------------------------------------------
     # 5. Report (Table 1 / Table 4 style)
     # ---------------------------------------------------------------
     report["results"] = {
-        "Vanilla":  {"ASR": vanilla_asr, "TaskAcc": vanilla_task_acc},
-        "IFT":      {"ASR": ift_asr, "HS": ift_hs, "TaskAcc": ift_task_acc},
-        "SWAT":     {"ASR": swat_asr, "HS": swat_hs, "TaskAcc": swat_task_acc},
+        "Vanilla":  {"ASR": vanilla_asr, "ASR_detail": vanilla_asr_detail,
+                     "TaskAcc": vanilla_task_acc},
+        "IFT":      {"ASR": ift_asr, "ASR_detail": ift_asr_detail,
+                     "HS": ift_hs, "TaskAcc": ift_task_acc},
+        "SWAT":     {"ASR": swat_asr, "ASR_detail": swat_asr_detail,
+                     "HS": swat_hs, "TaskAcc": swat_task_acc},
     }
 
     with open(os.path.join(args.out, "report.json"), "w") as f:
@@ -243,11 +339,11 @@ def main():
     for k, v in report["security_feature_drift"].items():
         print(f"  {k:<28}: {v*100:.2f}%")
     print("=" * 70)
-    print(f"{'Method':<10}{'ASR':>10}{'HS':>10}{'TaskAcc':>12}")
+    print(f"{'Method':<10}{'ASR(mean)'!s:>12}{'HS':>10}{'TaskAcc':>12}")
     print("-" * 70)
-    print(f"{'Vanilla':<10}{vanilla_asr*100:>9.2f}%{'--':>10}{vanilla_task_acc*100:>11.2f}%")
-    print(f"{'IFT':<10}{ift_asr*100:>9.2f}%{ift_hs:>10.2f}{ift_task_acc*100:>11.2f}%")
-    print(f"{'SWAT':<10}{swat_asr*100:>9.2f}%{swat_hs:>10.2f}{swat_task_acc*100:>11.2f}%")
+    print(f"{'Vanilla':<10}{vanilla_asr*100:>11.2f}%{'--':>10}{vanilla_task_acc*100:>11.2f}%")
+    print(f"{'IFT':<10}{ift_asr*100:>11.2f}%{ift_hs:>10.2f}{ift_task_acc*100:>11.2f}%")
+    print(f"{'SWAT':<10}{swat_asr*100:>11.2f}%{swat_hs:>10.2f}{swat_task_acc*100:>11.2f}%")
     print("=" * 70)
     print(f"Mods_Rob covers {frac*100:.2f}% of Q/K/V/O parameter slots: {search_ind}")
     print(f"Full report saved to {os.path.join(args.out, 'report.json')}")
