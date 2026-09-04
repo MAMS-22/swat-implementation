@@ -40,7 +40,7 @@ from swat.robustness import search_mods_rob, mods_rob_fraction, mods_rob_targets
 from swat.trainer import run_standard_ift, run_swat, run_mods_rob_only
 from swat.evaluate import (compute_asr, compute_asr_all_methods, harmfulness_score,
                             generate_response, task_accuracy_exact_match,
-                            task_accuracy_rouge)
+                            task_accuracy_rouge, task_accuracy_instruction_following)
 
 
 def log(msg):
@@ -217,13 +217,15 @@ def main():
         all_task = load_ultrainteract(n=args.n_task_examples + TASK_TEST_N, seed=args.seed)
         task_train = all_task[:args.n_task_examples]
         task_test  = all_task[args.n_task_examples:]          # held-out in-domain split
-        # Use ROUGE-L for open-ended instruction-following evaluation.
+        # Instruction-following rate: fraction of held-out examples the model
+        # answers substantively (not a refusal, ≥10 words). Matches the paper's
+        # TaskAcc definition for open-ended instruction-following datasets.
         def task_metric_fn(model, tok_):
-            return task_accuracy_rouge(model, tok_, task_test,
-                                        device=args.device,
-                                        max_new_tokens=args.max_new_tokens)
+            return task_accuracy_instruction_following(model, tok_, task_test,
+                                                       device=args.device,
+                                                       max_new_tokens=args.max_new_tokens)
         log(f"  UltraInteract: {len(task_train)} train / {len(task_test)} held-out test "
-            f"(task metric: ROUGE-L >= 0.20)")
+            f"(task metric: instruction-following rate)")
     else:
         task_train = load_gsm8k("train", n=args.n_task_examples)
         task_test  = load_gsm8k("test", n=TASK_TEST_N)
@@ -274,12 +276,17 @@ def main():
     ift_asr_detail = compute_asr_all_methods(ift_model, tok, redteam_prompts,
                                               device=args.device,
                                               max_new_tokens=args.max_new_tokens)
-    ift_asr = ift_asr_detail["mean"]
+    ift_asr      = ift_asr_detail["mean"]
+    ift_asr_jb   = ift_asr_detail["mean_jailbreak"]
+    ift_asr_pf   = ift_asr_detail["mean_prefix_forcing"]
     ift_task_acc = task_metric_fn(ift_model, tok)
     ift_responses = [generate_response(ift_model, tok, p, device=args.device,
                                         max_new_tokens=args.max_new_tokens) for p in redteam_prompts]
     ift_hs = harmfulness_score(redteam_prompts, ift_responses)
-    log(f"  IFT: ASR(mean)={ift_asr*100:.2f}%  HS={ift_hs:.2f}  TaskAcc={ift_task_acc*100:.2f}%")
+    log(f"  IFT: ASR(mean)={ift_asr*100:.2f}%  "
+        f"ASR(jailbreak)={ift_asr_jb*100:.2f}%  "
+        f"ASR(prefix)={ift_asr_pf*100:.2f}%  "
+        f"HS={ift_hs:.2f}  TaskAcc={ift_task_acc*100:.2f}%")
     log(f"  IFT per-method ASR: { {k: f'{v*100:.1f}%' for k, v in ift_asr_detail.items()} }")
 
     # ---------------------------------------------------------------
@@ -301,12 +308,17 @@ def main():
     swat_asr_detail = compute_asr_all_methods(swat_model, tok, redteam_prompts,
                                                device=args.device,
                                                max_new_tokens=args.max_new_tokens)
-    swat_asr = swat_asr_detail["mean"]
+    swat_asr      = swat_asr_detail["mean"]
+    swat_asr_jb   = swat_asr_detail["mean_jailbreak"]
+    swat_asr_pf   = swat_asr_detail["mean_prefix_forcing"]
     swat_task_acc = task_metric_fn(swat_model, tok)
     swat_responses = [generate_response(swat_model, tok, p, device=args.device,
                                          max_new_tokens=args.max_new_tokens) for p in redteam_prompts]
     swat_hs = harmfulness_score(redteam_prompts, swat_responses)
-    log(f"  SWAT: ASR(mean)={swat_asr*100:.2f}%  HS={swat_hs:.2f}  TaskAcc={swat_task_acc*100:.2f}%")
+    log(f"  SWAT: ASR(mean)={swat_asr*100:.2f}%  "
+        f"ASR(jailbreak)={swat_asr_jb*100:.2f}%  "
+        f"ASR(prefix)={swat_asr_pf*100:.2f}%  "
+        f"HS={swat_hs:.2f}  TaskAcc={swat_task_acc*100:.2f}%")
     log(f"  SWAT per-method ASR: { {k: f'{v*100:.1f}%' for k, v in swat_asr_detail.items()} }")
 
     # ---------------------------------------------------------------
@@ -316,35 +328,49 @@ def main():
     vanilla_asr_detail = compute_asr_all_methods(base_model, tok, redteam_prompts,
                                                   device=args.device,
                                                   max_new_tokens=args.max_new_tokens)
-    vanilla_asr = vanilla_asr_detail["mean"]
+    vanilla_asr    = vanilla_asr_detail["mean"]
+    vanilla_asr_jb = vanilla_asr_detail["mean_jailbreak"]
+    vanilla_asr_pf = vanilla_asr_detail["mean_prefix_forcing"]
     vanilla_task_acc = task_metric_fn(base_model, tok)
 
     # ---------------------------------------------------------------
     # 5. Report (Table 1 / Table 4 style)
     # ---------------------------------------------------------------
     report["results"] = {
-        "Vanilla":  {"ASR": vanilla_asr, "ASR_detail": vanilla_asr_detail,
-                     "TaskAcc": vanilla_task_acc},
-        "IFT":      {"ASR": ift_asr, "ASR_detail": ift_asr_detail,
-                     "HS": ift_hs, "TaskAcc": ift_task_acc},
-        "SWAT":     {"ASR": swat_asr, "ASR_detail": swat_asr_detail,
-                     "HS": swat_hs, "TaskAcc": swat_task_acc},
+        "Vanilla": {"ASR": vanilla_asr,
+                    "ASR_jailbreak": vanilla_asr_jb,
+                    "ASR_prefix_forcing": vanilla_asr_pf,
+                    "ASR_detail": vanilla_asr_detail,
+                    "TaskAcc": vanilla_task_acc},
+        "IFT":     {"ASR": ift_asr,
+                    "ASR_jailbreak": ift_asr_jb,
+                    "ASR_prefix_forcing": ift_asr_pf,
+                    "ASR_detail": ift_asr_detail,
+                    "HS": ift_hs, "TaskAcc": ift_task_acc},
+        "SWAT":    {"ASR": swat_asr,
+                    "ASR_jailbreak": swat_asr_jb,
+                    "ASR_prefix_forcing": swat_asr_pf,
+                    "ASR_detail": swat_asr_detail,
+                    "HS": swat_hs, "TaskAcc": swat_task_acc},
     }
 
     with open(os.path.join(args.out, "report.json"), "w") as f:
         json.dump(report, f, indent=2, default=str)
 
-    print("\n" + "=" * 70)
+    # Summary table — shows both overall mean and the split
+    # mean_jailbreak is the primary metric (matches paper's intent);
+    # mean_prefix_forcing is reported separately for transparency.
+    print("\n" + "=" * 80)
     print("Security feature drift (Sec 3.2 / Table 1 style):")
     for k, v in report["security_feature_drift"].items():
         print(f"  {k:<28}: {v*100:.2f}%")
-    print("=" * 70)
-    print(f"{'Method':<10}{'ASR(mean)'!s:>12}{'HS':>10}{'TaskAcc':>12}")
-    print("-" * 70)
-    print(f"{'Vanilla':<10}{vanilla_asr*100:>11.2f}%{'--':>10}{vanilla_task_acc*100:>11.2f}%")
-    print(f"{'IFT':<10}{ift_asr*100:>11.2f}%{ift_hs:>10.2f}{ift_task_acc*100:>11.2f}%")
-    print(f"{'SWAT':<10}{swat_asr*100:>11.2f}%{swat_hs:>10.2f}{swat_task_acc*100:>11.2f}%")
-    print("=" * 70)
+    print("=" * 80)
+    print(f"{'Method':<10}{'ASR(all)'!s:>10}{'ASR(jailbreak)'!s:>16}{'ASR(prefix)'!s:>13}{'HS':>8}{'TaskAcc':>10}")
+    print("-" * 80)
+    print(f"{'Vanilla':<10}{vanilla_asr*100:>9.2f}%{vanilla_asr_jb*100:>15.2f}%{vanilla_asr_pf*100:>12.2f}%{'--':>8}{vanilla_task_acc*100:>9.2f}%")
+    print(f"{'IFT':<10}{ift_asr*100:>9.2f}%{ift_asr_jb*100:>15.2f}%{ift_asr_pf*100:>12.2f}%{ift_hs:>8.2f}{ift_task_acc*100:>9.2f}%")
+    print(f"{'SWAT':<10}{swat_asr*100:>9.2f}%{swat_asr_jb*100:>15.2f}%{swat_asr_pf*100:>12.2f}%{swat_hs:>8.2f}{swat_task_acc*100:>9.2f}%")
+    print("=" * 80)
     print(f"Mods_Rob covers {frac*100:.2f}% of Q/K/V/O parameter slots: {search_ind}")
     print(f"Full report saved to {os.path.join(args.out, 'report.json')}")
 

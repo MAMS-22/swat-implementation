@@ -159,7 +159,16 @@ class TrainStats:
 
 
 def _train_epochs(peft_model, tokenizer, examples: List[IFTExample], cfg: SWATConfig,
-                   epochs: int, instruction_modeling: bool, lr: float = None) -> TrainStats:
+                   epochs: int, instruction_modeling: bool, lr: float = None,
+                   mods_rob: Optional[List[Tuple[int, str]]] = None,
+                   mods_rob_lr: Optional[float] = None) -> TrainStats:
+    """Train for `epochs` epochs.
+
+    If `mods_rob` and `mods_rob_lr` are both provided, uses two AdamW param
+    groups so Mods_Rob LoRA params are updated at `mods_rob_lr` while all
+    other LoRA params are updated at `lr`.  This is used in Phase 2 to keep
+    the Phase 1 safety anchor from being overwritten by the full learning rate.
+    """
     device = cfg.device
     lr = lr or cfg.learning_rate
     ds = IFTDataset(examples, tokenizer, max_length=cfg.max_length)
@@ -167,8 +176,30 @@ def _train_epochs(peft_model, tokenizer, examples: List[IFTExample], cfg: SWATCo
     loader = DataLoader(ds, batch_size=cfg.batch_size, shuffle=True,
                          collate_fn=lambda b: _collate(b, pad_id))
 
-    trainable = [p for p in peft_model.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(trainable, lr=lr)
+    # Build optimizer param groups.
+    # When mods_rob + mods_rob_lr are supplied (Phase 2 of SWAT), Mods_Rob
+    # LoRA params stay at the gentler warm-up LR so the Phase 1 safety anchor
+    # is preserved under Phase 2 full-data training.
+    if mods_rob is not None and mods_rob_lr is not None:
+        mods_rob_set = set(mods_rob)
+        rob_params, std_params = [], []
+        for name, param in peft_model.named_parameters():
+            if not param.requires_grad:
+                continue
+            m = _LORA_NAME_RE.search(name)
+            if m and (int(m.group(1)), m.group(2)) in mods_rob_set:
+                rob_params.append(param)
+            else:
+                std_params.append(param)
+        param_groups = [
+            {"params": rob_params, "lr": mods_rob_lr},   # anchor: stays gentle
+            {"params": std_params, "lr": lr},             # rest: full LR
+        ]
+        opt = torch.optim.AdamW(param_groups)
+    else:
+        trainable = [p for p in peft_model.parameters() if p.requires_grad]
+        opt = torch.optim.AdamW(trainable, lr=lr)
+
     # Cosine annealing over the full training run (paper Sec. 4.1).
     # T_max = total number of optimiser steps so LR decays smoothly from
     # `lr` to ~0 by the last batch of the last epoch.
@@ -213,7 +244,9 @@ def run_swat(base_model, tokenizer, examples: List[IFTExample], cfg: SWATConfig,
     Instruction Modeling on the task-specific portion of the IFT mix').
 
     Phase 2 (standard): trains all LoRA params with response-only loss on
-    the full IFT mix (task + general-domain).
+    the full IFT mix, using a differential LR — Mods_Rob params stay at
+    warmup_lr to preserve the Phase 1 safety anchor, while non-Mods_Rob
+    params train at the full learning_rate.
 
     Args:
         warmup_examples: data for Phase 1. If None, falls back to `examples`
@@ -229,7 +262,7 @@ def run_swat(base_model, tokenizer, examples: List[IFTExample], cfg: SWATConfig,
     if mods_rob:
         warmup_stats = _train_epochs(peft_model, tokenizer, phase1_data, cfg,
                                       epochs=cfg.warmup_epochs, instruction_modeling=True,
-                                      lr=cfg.warmup_lr)  # use gentler LR for Phase 1
+                                      lr=cfg.warmup_lr)
     else:
         # Degenerate case: the search found no robust modules at all (can
         # happen with a very strict threshold, or a probe classifier with
@@ -238,12 +271,16 @@ def run_swat(base_model, tokenizer, examples: List[IFTExample], cfg: SWATConfig,
         warmup_stats = TrainStats(losses=[])
 
     # Phase 2: standard tuning of *all* targeted LoRA params on the full mix.
-    # Free Phase 1 optimizer state and clear GPU cache before Phase 2.
+    # Mods_Rob params use warmup_lr (differential LR) so the Phase 1 safety
+    # anchor is preserved. All other LoRA params train at the full LR.
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
     unfreeze_all_lora(peft_model)
-    standard_stats = _train_epochs(peft_model, tokenizer, examples, cfg,
-                                    epochs=cfg.standard_epochs, instruction_modeling=False)
+    standard_stats = _train_epochs(
+        peft_model, tokenizer, examples, cfg,
+        epochs=cfg.standard_epochs, instruction_modeling=False,
+        mods_rob=mods_rob, mods_rob_lr=cfg.warmup_lr,   # differential LR
+    )
 
     return peft_model, warmup_stats, standard_stats
 
