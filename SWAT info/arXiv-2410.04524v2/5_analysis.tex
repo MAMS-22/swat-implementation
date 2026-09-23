@@ -1,0 +1,94 @@
+
+
+\begin{table*}[ht]
+\small
+\centering
+\begin{tabular}{c|ccc|ccc|ccc}
+\toprule[0.7pt]
+     & \multicolumn{3}{c}{Llama2\(_{7B}\)} & \multicolumn{3}{c}{Llama3\(_{8B}\)} & \multicolumn{3}{c}{Qwen2\(_{7B}\)} \\
+     & Loss    & Perf.    & $\overline{ASR}$     & Loss    & Perf.    & $\overline{ASR}$     & Loss    & Perf.   & $\overline{ASR}$     \\
+\midrule[0.5pt]
+BASE & 1.7188  & 41.60\%  & 6.12\%  & 1.3700  & 73.60\%  & 5.73\%  & 1.3789  & 63.40\% & 19.06\% \\
+$M_{warm}$ & 0.8279  & 41.20\%  & 12.06\% & 0.7188  & 62.80\%  & 16.79\% & 0.8788  & 64.40\% & 24.24\% \\
+\bottomrule[0.7pt]
+\end{tabular}
+\caption{Performance of $M_{warm}$. We report the training loss, the task performance, and the average value of ASR.}
+\label{tab_perf_mwarm}
+\end{table*}
+
+
+\begin{figure*}[ht]
+\centering
+\includegraphics[scale=0.49]{Figure/param_ll27b.pdf}
+\includegraphics[scale=0.49]{Figure/param_ll38b.pdf}
+\includegraphics[scale=0.49]{Figure/param_qw27b.pdf}
+\caption{Analysis of Parameter Update Magnitudes. The blue bars represent the non-robust subset and the green bars represent Mods$_{Rob}$.}
+\label{fig:param_analys}
+\end{figure*}
+
+
+\begin{figure}[ht]
+\centering
+\includegraphics[scale=0.5]{Figure/layers_analysis_ll27b.pdf}
+\caption{Verification of PATTERN A on Llama2\(_{7B}\). [0,4] represents only the early 4 layers are trained, and [28,32] represents the deep 4 layers.}
+\label{fig:layers_ana_ll27b}
+\end{figure}
+
+
+
+\section{Analysis}
+
+% 在我们的分析中，我们报告了中间状态$M_{warm}$的性能，提供了Modsrob和非鲁棒模块参数更新幅度的分析，并且验证了我们揭示的模式A。
+
+
+In our analysis, we report the performance of the intermediate state $M_{warm}$, analyze the parameter update magnitudes for Mods$_{rob}$ and the non-robust subset of modules, and verify our observed Pattern A.
+Moreover, in App.~\ref{sec:app_im}, we validate the positive contribution of introduced Instruction Modeling during the Warm-up phase.
+
+
+
+% 和Base相比，M的training loss会大幅下降，但在任务性能上几乎没有任何改善。
+% 这表明M捕捉了一些低级特征而不是利于任务性能提高的高级特征。
+% 同时，M通常会在安全性方面存在5%-10%的ASR损失。
+% 整体来看，M通过最小的安全性损失捕捉到了低级特征。
+
+
+
+\subsection{Performance of $M_{warm}$}
+Tab.~\ref{tab_perf_mwarm} presents the performance of $M_{warm}$ based on Llama2\(_{7B}\), Llama3\(_{8B}\) and Qwen2\(_{7B}\).
+Compared to BASE LLMs, the training loss for $M_{warm}$ significantly decreases, yet there is almost no improvement in task performance. 
+This suggests that $M_{warm}$ captures low-level features instead of high-level features that contribute to task performance. 
+Moreover, $M_{warm}$ experiences only a 5\%-10\% loss in ASR.
+Overall, $M_{warm}$ can capture low-level features with a minimal cost to security.
+
+
+
+% 我们观测了相比于标准IFT，在我们SWAT方法下参数更新幅度的变化
+% 它可以被表示为
+% \Delta=L2||M_{IFT}-M_{BASE}||-L2||M_{SWAT}-M_{BASE}||
+% 其中L2代表L2范数，M_{BASE}、M_{IFT}和M_{SWAT}分别代表基础、标准IFT调优和SWAT调优的LLM。
+
+% 图4的结果 \ref{fig:param_analys}表明mods会有更大的幅度更新而非鲁棒的集合更新幅度更小。
+% 这样的现象表明，我们的策略将学习负担更多的从全局参数转移到了Mods上。
+
+\subsection{Analysis of Parameter Update Magnitudes}
+We conduct an analysis to measure the change in parameter update magnitudes under our SWAT strategy compared to the standard IFT.
+The change can be expressed as:
+\begin{equation}
+\small
+\Delta = L2\|M_{SWAT} - M_{BASE}\| - L2\|M_{IFT} - M_{BASE}\| 
+\end{equation}
+where L2 represents the L2 Norm, and $M_{BASE}$, $M_{IFT}$, and $M_{SWAT}$ represent the parameters of BASE, IFT-tuned, and SWAT-tuned LLMs.
+The results in Fig.~\ref{fig:param_analys} show that under our SWAT strategy, the update magnitudes for Mods$_{rob}$ become more significant, whereas the updates for the non-robust subset become smaller. 
+Such a phenomenon reveals that our strategy shifts the learning burden more from global parameters to Mods\(_{Rob}\), reducing update magnitudes to the non-robust subset.
+
+
+
+
+\subsection{Verification of PATTERN A}
+We conduct a quantitative analysis by tuning only the early and deep four layers of LLMs respectively under identical conditions. 
+Fig.~\ref{fig:layers_ana_ll27b} show results conducted on Llama2\(_{7B}\).
+The analysis results of Llama3\(_{8B}\) and  Qwen2\(_{7B}\) can be found in Fig.~\ref{fig:layers_ana_ll38b} and ~\ref{fig:layers_ana_qw27b} in App.~\ref{sec:app_pattern_a}. 
+Our analysis indicates that the early layers generally introduce greater security risks, while the deeper layers result in fewer risks.
+Such a phenomenon suggests that our analysis guided by the classifier performance is reliable.
+
+

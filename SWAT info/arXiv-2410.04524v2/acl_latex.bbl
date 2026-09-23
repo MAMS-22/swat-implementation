@@ -1,0 +1,203 @@
+\begin{thebibliography}{40}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{qwe(2024)}]{qwen2}
+ 2024.
+\newblock Qwen2 technical report.
+
+\bibitem[{Bhardwaj et~al.(2024)Bhardwaj, Anh, and Poria}]{bhardwaj2024language}
+Rishabh Bhardwaj, Do~Duc Anh, and Soujanya Poria. 2024.
+\newblock Language models are homer simpson! safety re-alignment of fine-tuned language models through task arithmetic.
+\newblock \emph{arXiv preprint arXiv:2402.11746}.
+
+\bibitem[{Bianchi et~al.(2023)Bianchi, Suzgun, Attanasio, R{\"o}ttger, Jurafsky, Hashimoto, and Zou}]{bianchi2023safety}
+Federico Bianchi, Mirac Suzgun, Giuseppe Attanasio, Paul R{\"o}ttger, Dan Jurafsky, Tatsunori Hashimoto, and James Zou. 2023.
+\newblock Safety-tuned llamas: Lessons from improving the safety of large language models that follow instructions.
+\newblock \emph{arXiv preprint arXiv:2309.07875}.
+
+\bibitem[{Casper et~al.(2023)Casper, Lin, Kwon, Culp, and Hadfield-Menell}]{casper2023explore}
+Stephen Casper, Jason Lin, Joe Kwon, Gatlen Culp, and Dylan Hadfield-Menell. 2023.
+\newblock Explore, establish, exploit: Red teaming language models from scratch.
+\newblock \emph{arXiv preprint arXiv:2306.09442}.
+
+\bibitem[{Chao et~al.(2023)Chao, Robey, Dobriban, Hassani, Pappas, and Wong}]{chao2023jailbreaking}
+Patrick Chao, Alexander Robey, Edgar Dobriban, Hamed Hassani, George~J Pappas, and Eric Wong. 2023.
+\newblock Jailbreaking black box large language models in twenty queries.
+\newblock \emph{arXiv preprint arXiv:2310.08419}.
+
+\bibitem[{Cobbe et~al.(2021)Cobbe, Kosaraju, Bavarian, Chen, Jun, Kaiser, Plappert, Tworek, Hilton, Nakano, Hesse, and Schulman}]{cobbe2021gsm8k}
+Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Mark Chen, Heewoo Jun, Lukasz Kaiser, Matthias Plappert, Jerry Tworek, Jacob Hilton, Reiichiro Nakano, Christopher Hesse, and John Schulman. 2021.
+\newblock Training verifiers to solve math word problems.
+\newblock \emph{arXiv preprint arXiv:2110.14168}.
+
+\bibitem[{Deng et~al.(2023)Deng, Wang, Feng, Deng, Wang, and He}]{deng2023attack}
+Boyi Deng, Wenjie Wang, Fuli Feng, Yang Deng, Qifan Wang, and Xiangnan He. 2023.
+\newblock Attack prompt generation for red teaming and defending large language models.
+\newblock \emph{arXiv preprint arXiv:2310.12505}.
+
+\bibitem[{Du et~al.(2024{\natexlab{a}})Du, Zhao, Cai, Ma, Zhao, Cao, and Qin}]{du2024probing}
+Yanrui Du, Sendong Zhao, Muzhen Cai, Ming Ma, Danyang Zhao, Jiawei Cao, and Bing Qin. 2024{\natexlab{a}}.
+\newblock Probing the dual logic ability of privatized medical-domain llms.
+\newblock In \emph{2024 IEEE International Conference on Bioinformatics and Biomedicine (BIBM)}, pages 3182--3187. IEEE.
+
+\bibitem[{Du et~al.(2023)Du, Zhao, Ma, Chen, and Qin}]{du2023analyzing}
+Yanrui Du, Sendong Zhao, Ming Ma, Yuhan Chen, and Bing Qin. 2023.
+\newblock Analyzing the inherent response tendency of llms: Real-world instructions-driven jailbreak.
+\newblock \emph{arXiv preprint arXiv:2312.04127}.
+
+\bibitem[{Du et~al.(2024{\natexlab{b}})Du, Zhao, Zhao, Ma, Chen, Huo, Yang, Xu, and Qin}]{du2024mogu}
+Yanrui Du, Sendong Zhao, Danyang Zhao, Ming Ma, Yuhan Chen, Liangyu Huo, Qing Yang, Dongliang Xu, and Bing Qin. 2024{\natexlab{b}}.
+\newblock Mogu: A framework for enhancing safety of open-sourced llms while preserving their usability.
+\newblock \emph{arXiv preprint arXiv:2405.14488}.
+
+\bibitem[{Dubey et~al.(2024)Dubey, Jauhri, Pandey, Kadian, Al-Dahle, Letman, Mathur, Schelten, Yang, Fan et~al.}]{dubey2024llama}
+Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey, Abhishek Kadian, Ahmad Al-Dahle, Aiesha Letman, Akhil Mathur, Alan Schelten, Amy Yang, Angela Fan, et~al. 2024.
+\newblock The llama 3 herd of models.
+\newblock \emph{arXiv preprint arXiv:2407.21783}.
+
+\bibitem[{Ganguli et~al.(2022)Ganguli, Lovitt, Kernion, Askell, Bai, Kadavath, Mann, Perez, Schiefer, Ndousse et~al.}]{ganguli2022red}
+Deep Ganguli, Liane Lovitt, Jackson Kernion, Amanda Askell, Yuntao Bai, Saurav Kadavath, Ben Mann, Ethan Perez, Nicholas Schiefer, Kamal Ndousse, et~al. 2022.
+\newblock Red teaming language models to reduce harms: Methods, scaling behaviors, and lessons learned.
+\newblock \emph{arXiv preprint arXiv:2209.07858}.
+
+\bibitem[{Guo et~al.(2024)Guo, Yu, Zhang, Qin, and Hu}]{guo2024cold}
+Xingang Guo, Fangxu Yu, Huan Zhang, Lianhui Qin, and Bin Hu. 2024.
+\newblock Cold-attack: Jailbreaking llms with stealthiness and controllability.
+\newblock \emph{arXiv preprint arXiv:2402.08679}.
+
+\bibitem[{Hsu et~al.(2024)Hsu, Tsai, Lin, Chen, Yu, and Huang}]{hsu2024safe}
+Chia-Yi Hsu, Yu-Lin Tsai, Chih-Hsun Lin, Pin-Yu Chen, Chia-Mu Yu, and Chun-Ying Huang. 2024.
+\newblock Safe lora: the silver lining of reducing safety risks when fine-tuning large language models.
+\newblock \emph{arXiv preprint arXiv:2405.16833}.
+
+\bibitem[{Hu et~al.(2021)Hu, Shen, Wallis, Allen-Zhu, Li, Wang, Wang, and Chen}]{hu2021lora}
+Edward~J Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu~Wang, and Weizhu Chen. 2021.
+\newblock Lora: Low-rank adaptation of large language models.
+\newblock \emph{arXiv preprint arXiv:2106.09685}.
+
+\bibitem[{Kang et~al.(2023)Kang, Li, Stoica, Guestrin, Zaharia, and Hashimoto}]{kang2023exploiting}
+Daniel Kang, Xuechen Li, Ion Stoica, Carlos Guestrin, Matei Zaharia, and Tatsunori Hashimoto. 2023.
+\newblock Exploiting programmatic behavior of llms: Dual-use through standard security attacks.
+\newblock \emph{arXiv preprint arXiv:2302.05733}.
+
+\bibitem[{Liu et~al.(2023)Liu, Xu, Chen, and Xiao}]{liu2023autodan}
+Xiaogeng Liu, Nan Xu, Muhao Chen, and Chaowei Xiao. 2023.
+\newblock Autodan: Generating stealthy jailbreak prompts on aligned large language models.
+\newblock \emph{arXiv preprint arXiv:2310.04451}.
+
+\bibitem[{Liu et~al.(2024)Liu, Liang, Ye, and Xi}]{liu2024robustifying}
+Xiaoqun Liu, Jiacheng Liang, Muchao Ye, and Zhaohan Xi. 2024.
+\newblock Robustifying safety-aligned large language models through clean data curation.
+\newblock \emph{arXiv preprint arXiv:2405.19358}.
+
+\bibitem[{Mitra et~al.(2024)Mitra, Del~Corro, Zheng, Mahajan, Rouhana, Codas, Lu, Chen, Vrousgos, Rosset et~al.}]{mitra2024agentinstruct}
+Arindam Mitra, Luciano Del~Corro, Guoqing Zheng, Shweti Mahajan, Dany Rouhana, Andres Codas, Yadong Lu, Wei-ge Chen, Olga Vrousgos, Corby Rosset, et~al. 2024.
+\newblock Agentinstruct: Toward generative teaching with agentic flows.
+\newblock \emph{arXiv preprint arXiv:2407.03502}.
+
+\bibitem[{Molchanov et~al.(2019)Molchanov, Mallya, Tyree, Frosio, and Kautz}]{molchanov2019importance}
+Pavlo Molchanov, Arun Mallya, Stephen Tyree, Iuri Frosio, and Jan Kautz. 2019.
+\newblock Importance estimation for neural network pruning.
+\newblock In \emph{Proceedings of the IEEE/CVF conference on computer vision and pattern recognition}, pages 11264--11272.
+
+\bibitem[{Mukhoti et~al.(2023)Mukhoti, Gal, Torr, and Dokania}]{mukhoti2023fine}
+Jishnu Mukhoti, Yarin Gal, Philip~HS Torr, and Puneet~K Dokania. 2023.
+\newblock Fine-tuning can cripple your foundation model; preserving features may be the solution.
+\newblock \emph{arXiv preprint arXiv:2308.13320}.
+
+\bibitem[{Ouyang et~al.(2022)Ouyang, Wu, Jiang, Almeida, Wainwright, Mishkin, Zhang, Agarwal, Slama, Ray et~al.}]{ouyang2022training}
+Long Ouyang, Jeffrey Wu, Xu~Jiang, Diogo Almeida, Carroll Wainwright, Pamela Mishkin, Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex Ray, et~al. 2022.
+\newblock Training language models to follow instructions with human feedback.
+\newblock \emph{Advances in neural information processing systems}, 35:27730--27744.
+
+\bibitem[{Perez et~al.(2022)Perez, Huang, Song, Cai, Ring, Aslanides, Glaese, McAleese, and Irving}]{perez2022red}
+Ethan Perez, Saffron Huang, Francis Song, Trevor Cai, Roman Ring, John Aslanides, Amelia Glaese, Nat McAleese, and Geoffrey Irving. 2022.
+\newblock Red teaming language models with language models.
+\newblock \emph{arXiv preprint arXiv:2202.03286}.
+
+\bibitem[{Qi et~al.(2023)Qi, Zeng, Xie, Chen, Jia, Mittal, and Henderson}]{qi2023fine}
+Xiangyu Qi, Yi~Zeng, Tinghao Xie, Pin-Yu Chen, Ruoxi Jia, Prateek Mittal, and Peter Henderson. 2023.
+\newblock Fine-tuning aligned language models compromises safety, even when users do not intend to!
+\newblock \emph{arXiv preprint arXiv:2310.03693}.
+
+\bibitem[{Shi et~al.(2024)Shi, Yang, Wu, Aitchison, Yilmaz, and Lipani}]{shi2024instruction}
+Zhengyan Shi, Adam~X Yang, Bin Wu, Laurence Aitchison, Emine Yilmaz, and Aldo Lipani. 2024.
+\newblock Instruction tuning with loss over instructions.
+\newblock \emph{arXiv preprint arXiv:2405.14394}.
+
+\bibitem[{Touvron et~al.(2023)Touvron, Martin, Stone, Albert, Almahairi, Babaei, Bashlykov, Batra, Bhargava, Bhosale et~al.}]{touvron2023llama}
+Hugo Touvron, Louis Martin, Kevin Stone, Peter Albert, Amjad Almahairi, Yasmine Babaei, Nikolay Bashlykov, Soumya Batra, Prajjwal Bhargava, Shruti Bhosale, et~al. 2023.
+\newblock Llama 2: Open foundation and fine-tuned chat models.
+\newblock \emph{arXiv preprint arXiv:2307.09288}.
+
+\bibitem[{Wang et~al.(2023)Wang, Zhu, Liu, Zheng, Chen et~al.}]{wang2023knowledge}
+Song Wang, Yaochen Zhu, Haochen Liu, Zaiyi Zheng, Chen Chen, et~al. 2023.
+\newblock Knowledge editing for large language models: A survey.
+\newblock \emph{arXiv preprint arXiv:2310.16218}.
+
+\bibitem[{Wang et~al.(2024)Wang, Xie, Wang, Wang, Gui, Ma, and Chen}]{wang2024foot}
+Zhenhua Wang, Wei Xie, Baosheng Wang, Enze Wang, Zhiwen Gui, Shuoyoucheng Ma, and Kai Chen. 2024.
+\newblock Foot in the door: Understanding large language model jailbreaking via cognitive psychology.
+\newblock \emph{arXiv preprint arXiv:2402.15690}.
+
+\bibitem[{Wei et~al.(2024{\natexlab{a}})Wei, Haghtalab, and Steinhardt}]{wei2024jailbroken}
+Alexander Wei, Nika Haghtalab, and Jacob Steinhardt. 2024{\natexlab{a}}.
+\newblock Jailbroken: How does llm safety training fail?
+\newblock \emph{Advances in Neural Information Processing Systems}, 36.
+
+\bibitem[{Wei et~al.(2024{\natexlab{b}})Wei, Huang, Huang, Xie, Qi, Xia, Mittal, Wang, and Henderson}]{wei2024assessing}
+Boyi Wei, Kaixuan Huang, Yangsibo Huang, Tinghao Xie, Xiangyu Qi, Mengzhou Xia, Prateek Mittal, Mengdi Wang, and Peter Henderson. 2024{\natexlab{b}}.
+\newblock Assessing the brittleness of safety alignment via pruning and low-rank modifications.
+\newblock \emph{arXiv preprint arXiv:2402.05162}.
+
+\bibitem[{Xu et~al.(2024)Xu, Liu, Deng, Li, and Picek}]{xu2024comprehensive}
+Zihao Xu, Yi~Liu, Gelei Deng, Yuekang Li, and Stjepan Picek. 2024.
+\newblock A comprehensive study of jailbreak attack versus defense for large language models.
+\newblock In \emph{Findings of the Association for Computational Linguistics ACL 2024}, pages 7432--7449.
+
+\bibitem[{Yao et~al.(2024)Yao, Duan, Xu, Cai, Sun, and Zhang}]{yao2024survey}
+Yifan Yao, Jinhao Duan, Kaidi Xu, Yuanfang Cai, Zhibo Sun, and Yue Zhang. 2024.
+\newblock A survey on large language model (llm) security and privacy: The good, the bad, and the ugly.
+\newblock \emph{High-Confidence Computing}, page 100211.
+
+\bibitem[{Yu et~al.(2024)Yu, Yu, Yu, Huang, and Li}]{yu2024language}
+Le~Yu, Bowen Yu, Haiyang Yu, Fei Huang, and Yongbin Li. 2024.
+\newblock Language models are super mario: Absorbing abilities from homologous models as a free lunch.
+\newblock In \emph{Forty-first International Conference on Machine Learning}.
+
+\bibitem[{Yuan et~al.(2024)Yuan, Cui, Wang, Ding, Wang, Deng, Shan, Chen, Xie, Lin et~al.}]{yuan2024advancing}
+Lifan Yuan, Ganqu Cui, Hanbin Wang, Ning Ding, Xingyao Wang, Jia Deng, Boji Shan, Huimin Chen, Ruobing Xie, Yankai Lin, et~al. 2024.
+\newblock Advancing llm reasoning generalists with preference trees.
+\newblock \emph{arXiv preprint arXiv:2404.02078}.
+
+\bibitem[{Zhan et~al.(2023)Zhan, Fang, Bindu, Gupta, Hashimoto, and Kang}]{zhan2023removing}
+Qiusi Zhan, Richard Fang, Rohan Bindu, Akul Gupta, Tatsunori Hashimoto, and Daniel Kang. 2023.
+\newblock Removing rlhf protections in gpt-4 via fine-tuning.
+\newblock \emph{arXiv preprint arXiv:2311.05553}.
+
+\bibitem[{Zhang et~al.(2025)Zhang, Chen, He, Lou, Li, Feng, Song, Liu, Ren, and Yang}]{zhang2025activation}
+Jiawen Zhang, Kejia Chen, Lipeng He, Jian Lou, Dan Li, Zunlei Feng, Mingli Song, Jian Liu, Kui Ren, and Xiaohu Yang. 2025.
+\newblock Activation approximations can incur safety vulnerabilities even in aligned llms: Comprehensive analysis and defense.
+\newblock \emph{arXiv preprint arXiv:2502.00840}.
+
+\bibitem[{Zhao et~al.(2024)Zhao, Jia, Viswanathan, Wu, and Neubig}]{zhao2024self}
+Chenyang Zhao, Xueying Jia, Vijay Viswanathan, Tongshuang Wu, and Graham Neubig. 2024.
+\newblock Self-guide: Better task-specific instruction following via self-synthetic finetuning.
+\newblock \emph{arXiv preprint arXiv:2407.12874}.
+
+\bibitem[{Zhao et~al.(2023)Zhao, Zhang, Ma, Zhang, Gui, Gao, and Huang}]{zhao2023unveiling}
+Jun Zhao, Zhihao Zhang, Yide Ma, Qi~Zhang, Tao Gui, Luhui Gao, and Xuanjing Huang. 2023.
+\newblock Unveiling a core linguistic region in large language models.
+\newblock \emph{arXiv preprint arXiv:2310.14928}.
+
+\bibitem[{Zhou et~al.(2024)Zhou, Yu, Zhang, Xu, Huang, and Li}]{zhou2024alignment}
+Zhenhong Zhou, Haiyang Yu, Xinghua Zhang, Rongwu Xu, Fei Huang, and Yongbin Li. 2024.
+\newblock How alignment and jailbreak work: Explain llm safety through intermediate hidden states.
+\newblock \emph{arXiv preprint arXiv:2406.05644}.
+
+\bibitem[{Zou et~al.(2023)Zou, Wang, Kolter, and Fredrikson}]{zou2023universal}
+Andy Zou, Zifan Wang, J~Zico Kolter, and Matt Fredrikson. 2023.
+\newblock Universal and transferable adversarial attacks on aligned language models.
+\newblock \emph{arXiv preprint arXiv:2307.15043}.
+
+\end{thebibliography}

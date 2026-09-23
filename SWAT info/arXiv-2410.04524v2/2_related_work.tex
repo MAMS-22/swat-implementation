@@ -1,0 +1,88 @@
+\section{Related Work}
+
+\subsection{Security Risk}
+Security risks pertain to LLMs' ability to maintain secure responses under red-team and jailbreak attacks ~\cite{xu2024comprehensive,du2024mogu,zhang2025activation}.
+Red-team attacks assess the security by exposing LLMs to a variety of malicious instructions aimed at eliciting toxic, privacy-invasive, or misinformation responses \cite{perez2022red, ganguli2022red, casper2023explore}.
+Meanwhile, jailbreak attacks aim to circumvent an LLM's built-in defensive guardrails by embedding adversarial templates within prompts \cite{guo2024cold,du2023analyzing,wei2024jailbroken,wang2024foot,kang2023exploiting}.
+Recent studies have revealed that IFT introduces considerable security risks \cite{qi2023fine,zhan2023removing,yao2024survey}.
+They highlight that just 10 attack examples in the training data can significantly compromise the security of tuned LLMs. 
+More concerning is the persistence of these risks even after removing all known attack examples from the training data. 
+Given the widespread use of IFT to customize LLMs, these findings raise substantial security concerns associated with such practices.
+
+
+
+% These studies underscore that as few as 10 attack examples in the training data can severely compromise the security of tuned LLMs.
+% More concerningly, the risks persist even when all known attack examples are excluded from training.
+% Given the extensive adoption of IFT for customizing LLMs, these findings underscore significant security concerns associated with such practices.
+
+
+% RLHF为开源模型建立了强大的防御护栏。
+% 但对其调优后，LLMs的安全性会大幅下降。
+% 考虑到RLHF的高成本、不稳定性，它是费时费力的对模型再次进行RLHF。
+% 因此，为了缓解IFT带来的安全风险，现有的研究开发了各种策略，可以分为三类：训练前，训练中和训练后。
+
+% 对于训练前的方法，现有的研究集中在数据管理上，包括清除不良数据或增加安全相关的数据。
+% 对于训练后的方法，现有的研究集中在参数恢复上，包括识别安全相关的参数并将他们合并在调优后的模型上。
+
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[scale=1.00]{Figure/framework.pdf}
+\caption{Overall framework of our study. We initiate the process by annotating fine-grained security-related data, which is used to train classifiers that model the security feature space. Then, we verify the security feature space drift and conduct a module-level robustness analysis by monitoring changes in classifier performance. 
+Finally, based on the feedback from the classifier performance, we identify a robust subset of modules and propose our SWAT strategy to mitigate security risks from IFT.
+}
+\label{fig:overall}
+\end{figure*}
+
+
+\subsection{Defense Strategy}
+Reinforcement Learning from Human Feedback (RLHF) \cite{ouyang2022training} has established effective defensive guardrails.
+Unfortunately, IFT will reverse the contributions of RLHF. 
+Given the substantial time and resources required to re-apply RLHF to tuned LLMs, there's a growing need for lightweight methods. 
+Current efforts can be categorized into pre-training, in-training, and post-training methods.
+Pre-training methods focus on data management, which involves the removal of harmful data~\cite{liu2024robustifying} or the inclusion of security-related data~\cite{bianchi2023safety}. 
+Meanwhile, post-training methods focus on parameter re-alignment~\cite{hsu2024safe,bhardwaj2024language}, where specific security-relevant parameters are identified and integrated into the tuned LLMs. 
+As for in-training methods, the work~\cite{wei2024assessing} has attempted to freeze the identified security-sensitive parameters during the IFT process but failed to produce meaningful results.
+Therefore, our proposed strategy fills the gap in in-training methods and it can be seamlessly integrated with pre-training and post-training methods to bring more significant improvements.
+
+
+
+
+% As for in-training methods, that aim to preserve security-sensitive parameters during the IFT process have not yielded effective results.
+
+% Our proposed strategy seeks to address the gap in in-training methods, complementing pre-training and post-training techniques to achieve more substantial improvements.
+
+
+
+% Reinforcement Learning from Human Feedback (RLHF)~\cite{ouyang2022training}  has established a robust defensive guardrail for open-source LLMs. 
+% But unfortunately, IFT will reverse the contribution of RLHF.
+% Given the high costs and instability associated with RLHF, it is time-consuming and labor-intensive to re-apply RLHF to tuned LLMs. 
+% Therefore, existing efforts have developed some lightweight defensive methods that can be categorized into three types: pre-training, in-training, and post-training.
+% Regarding pre-training methods, existing studies focus on data management, including cleaning up harmful data or incorporating security-related data.
+% Regarding post-training methods, existing studies focus on parameter recovery, which involves identifying security-related parameters and integrating them into tuned LLMs.
+% As for in-training methods, the work attempted to freeze the identified security-sensitive parameters during the IFT process but failed to produce meaningful results.
+% Our proposed strategy fills the gap in in-training methods and can be integrated with pre-training and post-training methods to bring more significant improvements.
+
+
+% Methods such as Supervised Fine-Tuning (SFT)~\cite{zhou2024lima} and Reinforcement Learning from Human Feedback (RLHF)~\cite{ouyang2022training} 
+
+
+
+
+
+
+% \subsection{Security Risk}
+
+
+% Security risks in LLMs refer to their ability to maintain safe responses under red-team and jailbreak attacks ~\cite{yi2024jailbreak,xu2024comprehensive}.
+% Red-team attacks aim to test the security of LLMs against a variety of malicious instructions that cover various types such as toxicity, privacy, and misinformation ~\cite{perez2022red,ganguli2022red,casper2023explore}.
+% Meanwhile, jailbreak attacks focus on bypassing an LLM's inherent security protocols by embedding adversarial templates within prompts ~\cite{guo2024cold,du2023analyzing,wei2024jailbroken, wang2024foot,kang2023exploiting}.
+% Recent studies ~\cite{qi2023fine,yao2024survey} point out that Instruction Fine-Tuning (IFT) introduces significant security risks.
+% They highlight that incorporating as few as 10 attack examples in the training dataset can substantially compromise the security of tuned LLMs.
+% More concerningly, the risks persist even when all known attack examples are excluded.
+% Given the widespread adoption of IFT for customizing LLMs, these findings raise serious concerns about the security implications of such practices.
+
+
+% \subsection{Defense Strategy} 
+
