@@ -1,0 +1,285 @@
+\section{Introduction}
+% 当前大量研究集中于通过指令微调增加LLMs的专业能力，比如数学、推理、医学能力等。
+% 现有的研究机构大力鼓励定制化模型，这包括Meta以及OPEN-AI分别提供官方指导用于在开源的llama系列和GPT系列的API接口上进行指令微调。
+% 然而，最近一项研究表明指令微调会无意间损坏微调后LLMs的安全性，这阻碍了其在真实世界中的应用。
+% 图\ref{fig:case}提供了一个案例说明虽然IFT提高了llm的数学能力，但它引入了显著的安全风险。
+
+% Some leading research institutions such as Meta and OpenAI have provided official IFT guidelines to encourage the customization of LLMs.
+
+%研究意义
+More and more studies focus on enhancing the specific abilities of Large Language Models (LLMs) through Instruction Fine-Tuning (IFT), such as their skills in coding, math, and medicine knowledge~\cite{mitra2024agentinstruct,zhao2024self,du2024probing}. 
+However, recent studies~\cite{qi2023fine,yao2024survey} indicate that IFT will compromise the security of tuned LLMs, thereby hindering their real-world applications.
+Fig.~\ref{fig:case} provides a case illustrating that although IFT can improve LLMs' math ability, it introduces unknown security risks.
+
+
+% 为了应对上述挑战，现有的努力更多关注事先和事后训练的方法，包括在训练数据中添加安全相关的数据以及指导安全驱动的的参数重对齐。
+% 然而，这些方法在减轻微调后LLMs'的安全性风险上仍有大幅提升空间。
+% 特别的是，后训练方法有时会显著损坏微调后模型的语言能力或者任务性能。
+% 另一方面，对于训练中的方法来说，工作A识别出神经元粒度下安全相关的敏感参数并在训练期间将它们冻结。
+% 但这样的策略并没有取得任何成效。
+% 相比之下，我们的研究作为开创性的努力填补了训练中方法的空白，并在保证微调后模型任务性能无损的同时进一步减轻了安全风险。
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[scale=1.00]{Figure/case.pdf}
+\caption{An example illustrates security risks from IFT. Security-aligned LLMs can provide rejection responses when faced with malicious instructions. However, tuned LLMs always generate harmful responses.}
+\label{fig:case}
+% \vspace{-0.4cm}
+\end{figure}
+
+
+%现有工作的不足以及我们工作的优势
+
+
+To address this challenge, current defense efforts primarily focus on pre-training and post-training methods, such as incorporating security-related data into the training set or guiding the re-alignment of security-related parameters~\cite{bianchi2023safety,hsu2024safe}.
+These methods still leave considerable room for security improvement. 
+Notably, post-training methods even lead to a significant decrease in task performance. 
+Regarding in-training methods, a prior work~\cite{wei2024assessing} has made an attempt to freeze identified security-sensitive parameters during training. 
+Unfortunately, this strategy failed to yield meaningful results.
+In comparison, our study introduces the \textbf{S}ecurty-oriented \textbf{WA}rm-up \textbf{T}uning (\textbf{SWAT}) strategy, which not only bridges the gap in in-training methods but also more effectively mitigates security risks in tuned LLMs while maintaining their task performance.
+
+
+
+
+%工作的动机
+
+% 了解安全风险出现的原因对于提出方法缓解其风险是至关重要的。
+% 最近的研究指出在通用任务上特征空间漂移对于调优后模型的能力有重大的影响。
+% 基于这样的观点，我们调查了调优后LLMs是否发生了安全特征空间的漂移？
+% 和先前工作一致，我们通过训练二分类器来对模型的安全特征空间进行建模。
+% 随后，我们比较基于调优前后LLM训练的分类器在各自表示空间以及彼此表示空间的分类性能。
+% 我们分析证实了安全特征空间漂移现象，其表现为分类器在各自的表示空间均有接近100%的分类性能但在彼此的表示空间分类其性能均有不同程度的下降。
+% 因此，我们的研究将安全风险出现的原因归因于安全特征空间的漂移，这在先前的研究也被初步讨论过。
+% 在此基础上，我们进行了模块级鲁棒性分析，以调查模块级参数（例如$Q$/$K$/$V$）如何导致这种漂移。
+% 通过扰动各个模块，我们监测分类器在扰动后特征空间上的性能变化，以反映模块的鲁棒性。
+% 分析结果展示了一些清晰的鲁棒性模式，包括鲁棒性随层深度的规律变化和不可忽视的模块间的协同效应。
+
+To develop an effective method, it is crucial to understand the reasons behind security risks.
+Recent work~\cite{mukhoti2023fine} has highlighted that feature space drift will significantly affect the performance of tuned LLMs.
+Based on this perspective, we consider whether security feature space drift also exists.
+In line with prior work~\cite{zhou2024alignment}, we train classifiers with the representations of base and tuned LLMs respectively to model their security feature spaces.
+By evaluating the classifiers' performance within and across respective feature spaces, we observe the phenomenon of security feature space drift.
+Building on this, we conduct a module-level robustness analysis to investigate how module-level parameters (e.g. $Q$/$K$/$V$/$O$) contribute to such drift. 
+By monitoring the performance change of classifiers on a perturbed feature space, we quantify the robustness of modules.
+Our analysis reveals clear robustness patterns, 
+including regular variations with layer depth, collaborative effects among modules, and differential robustness across module types.
+
+
+
+To mitigate the security feature space drift, an idea is to shift the learning burden more toward robust parameters.
+To this end, we design a classifier-guided search algorithm to identify a robust subset of modules, termed Mods$_{Rob}$.
+When trained under equivalent conditions, Mods$_{Rob}$ will bring less negative impact on LLMs' security.
+To implement our idea, our proposed SWAT strategy consists of two phases: Warm-Up and IFT.
+During the Warm-Up phase, we train only Mods$_{Rob}$ to capture low-level features with minimal security compromise, resulting in $M_{warm}$.
+Subsequently, the IFT phase trains all parameters of $M_{warm}$ to achieve our desired task performance.
+Essentially, our strategy shifts the early learning burden to Mods$_{Rob}$ and allows the non-robust subset to focus more on features contributing to task performance.
+
+
+
+Our study conducts experiments on various datasets, scenarios (with and without attack data in training data), and LLMs. 
+The results demonstrate that our strategy significantly mitigates security risks under red-team benchmarks and various jailbreak attacks.
+Specifically, it achieves an average improvement in the attack success rate (ASR) by 13.33\% to 39.94\% and in harmfulness scores (HS) by 0.41 to 1.88 points (a 5-point scale).
+Remarkably, when combined with pre-training and post-training methods, the improvements become more pronounced, with average ASR improvements ranging from 40.33\% to 60.27\% and HS ranging from 1.63 to 2.17 points.
+Crucially, these gains are achieved with minimal impact on task performance. 
+Moreover, to verify the soundness of our strategy, we provide a comprehensive analysis of the performance of $M_{warm}$, parameter update magnitudes, and our observed pattern.
+
+
+
+
+% While this phase significantly reduces training loss, $M_{warm}$ does not show any improvement in task performance.
+% To achieve our desired task performance, the IFT phase then proceeds to train all parameters of $M_{warm}$.
+% As $M_{warm}$ begins with a lower loss state, updates to the non-robust subset are less extensive.
+% Essentially, our strategy shifts the early learning burden to Mods$_{Rob}$ and allows the non-robust subset to focus solely on capturing high-level features that contribute to improving task performance.
+
+
+
+
+
+
+
+% of $M_{warm}$‘s performance, training loss curves, and parameter updates
+
+
+
+
+
+
+
+
+
+
+% We conducted extensive experiments across various datasets (mathematics and text reasoning), scenarios (with or without attack data), and LLMs (LLaMA2, LLaMA3, and Qwen2).
+% The results demonstrate that our strategy significantly mitigates security risks on security benchmarks and under various jailbreak attacks.
+% Specifically, it achieves an average improvement of 13.33\% to 39.94\% in Attack Success Rate (ASR) and 0.41 to 1.88 scores in Harmfulness Scores (HS) on a 5-point scale.
+% Notably, when ensembled with pre-training and post-training methods, it yields even more remarkable improvements, with an average improvement in ASR by 40.33\% to 60.27\% and by 1.63 to 2.17 scores in HS. 
+% Importantly, our strategy achieves these results with almost no loss in task performance.
+% Besides, we provide detailed analysis to verify the soundness of our strategy.
+
+
+
+% 实验结果
+% 我们在不同的数据集（数学和文本推理）、场景（训练数据中是否包含恶意攻击的数据）以及模型（llama2、llama3、qwen2）上指导了大量的实验。
+% 实验结果表明我们的策略在安全基准以及面对各种越狱攻击时显著的减轻安全风险，其中在攻击成功率方面平均带来13.33%~39.94%的改善，而在5分制的有害分数方面带来0.41-1.88分的改善。
+% 值得注意的是，当我们的策略与pre和post方法集成时，它可以带来更显著的改善，其中在攻击成功率方面平均带来40.40.33%~60.27%的改善，而在5分制的有害分数方面带来1.63-2.17分的改善。
+% 更值得强调的是，我们的策略几乎不会损失任务性能。
+% 此外，我们指导了详细的分析实验以验证我们策略的合理性。
+
+
+% During the Warm-Up phase, we train only Mods$_{Rob}$ to learn low-level features with minimal security compromise, resulting in model $M_{warm}$.
+% Although we observe a significant decrease in training loss, the $M_{warm}$ does not show any improvement in task performance. 
+% To further achieve our desired task performance, the IFT phase proceeds to train all parameters of $M_{warm}$.
+% Since $M_{warm}$ starts from a state of lower loss, the feedback updates to the non-robust subset are less extensive, aligning with our idea of shifting the learning burden more towards Mods$_{Rob}$.
+
+
+% 基于这些发现，一个缓解安全特征漂移的直观想法是将学习负担更多的集中在鲁棒的参数上。
+% 为此，我们设计了一个基于分类器性能反馈的搜索算法识别一组鲁棒的模块子集，称为ModsA。
+% 它的鲁棒性体现在同等的训练条件下会对模型的安全性产生更小的破坏。
+% 同时，我们将剩余的模块集合称为非鲁棒的参数集合，称为ModsB。
+% 为了实现我们的想法，我们提出的SWAT strategy包含warm-up和IFT两个阶段。
+% 其中，在warm-up 阶段, 我们只训练ModsA以最小的安全性损失学习数据中的低级特征，获取Mwarm模型。
+% 尽管这一阶段的training loss会有显著的下降，但预热后的Mwarm在任务性能上却没有任何改善。
+% 进而，IFT阶在Mwarm的基础上继续训练所有参数以达到预期的任务性能。
+% 由于预热阶段引导了更低的loss的状态，这确保了在IFT阶段对于ModsB更小幅度的更新。
+
+
+
+
+
+% 此外，考虑到Mods通常只占训练参数的5%左右，存在过拟合的担忧。
+% 在预热阶段，我们引入了instruction modeling，它侧重于同时学习指令和回复，这在先前的研究中被证明可以有效缓解过拟合。
+% 
+
+% Based on these findings, a top priority is to mitigate security feature space drift and an intuitive idea is to shift the learning burden more towards robust parameters.
+% For this, we design a classifier-guided search algorithm to identify a robust subset of modules, termed Mods$_{Rob}$.
+% When trained under equivalent conditions, Mods$_{Rob}$ will bring less impact on LLMs' security.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+% Consistent with prior work, we model the security feature space by training a binary classifier.
+% Then, we 
+% Our analysis confirms the phenomenon of security feature space drift, demonstrated by the near-perfect performance within their own representation space, but a noticeable decline across them.
+
+
+
+
+
+
+
+
+
+% 为了开发in-training的方法,调查调优后LLMs安全风险出现的原因以及参数扮演的角色是至关重要的。
+% 最近的研究指出特征空间漂移对于调优后模型的能力有重大影响。
+% 同时，有大量研究表明LLM的隐状态表示在良性和恶意指令之间存在可分类的安全特征空间。
+% 基于这些观点的启发，我们调查了调优后LLMs是否发生了安全特征空间漂移？
+% 首先，我们训练一个简单的二分类器来对模型的安全特征空间进行建模。
+% 随后，我们比较基于调优前后LLM训练的分类器在各自表示空间以及彼此表示空间的分类性能。
+% 我们分析揭示了显著的安全特征空间漂移现象，其表现为分类器在各自的表示空间均有接近100%的分类性能但在彼此的表示空间分类其性能均有不同程度的下降。
+% 和最近的工作一致，我们将调优后LLMs安全风险出现的原因归因于安全特征空间的漂移，并且通过定量实验验证了这一现象。
+
+% 在此基础上，我们进一步指导了模块粒度的参数鲁棒性分析。
+% 通过干扰特定区域的模块，我们监测分类器性能的变化，从而衡量模块的鲁棒性。
+% 分析结果展示了一个clear patterns: Modules located in shallow layers are sensitive to perturbations, while those in deeper layers exhibit great robustness. 
+
+
+
+
+% To develop an in-training method, it is crucial to investigate the reasons behind the emergence of security risks in tuned LLMs and the role that parameters play. 
+% Recent work has highlighted that feature space drift will significantly affect tuned LLMs’ capabilities. 
+% Meanwhile, numerous studies have shown that there exist classifiable security feature spaces in LLMs' hidden representations.
+% Inspired by these observations, our study explores whether security feature space drift occurs in tuned LLMs.
+% Specifically, we model the security feature space with the binary classifier and further test the classification performance of classifiers trained on base and tuned LLMs within and across their representation spaces. 
+% Our analysis reveals the security feature space drift, manifested by nearly 100\% classification performance within their own representation space, but a noticeable performance decline across them.
+% Building on this, we conduct a module-level robustness analysis to investigate how module-level parameters (e.g. $Q$/$K$/$V$) contribute to such drift.
+% By perturbing various modules, we monitor the change in the classifier’s performance on the perturbed feature space, reflecting the robustness of modules.
+% Our analysis reveals some clear patterns including the regular variation in robustness with layer depth and notable collaborative effects between modules.
+
+
+
+
+
+
+
+
+% 1) Modules located in shallow layers are more sensitive to perturbations, while those in deeper layers exhibit greater robustness. 
+% 2) Combining robust sets of modules can result in a configuration that becomes sensitive, suggesting that the collaborative effect of modules cannot be ignored.
+
+
+
+
+% First, we train a simple binary classifier to model the security feature space.
+% Then, we test the classification performance of classifiers trained on base and tuned LLMs within their own representation spaces, as well as across them. 
+% Our analysis reveals the security feature space drift phenomenon, manifested by nearly 100\% classification performance within their own representation space, but a noticeable performance decline across them.
+
+
+% Consistent with recent work, our study attributes the emergence of security risks in tuned LLMs to the security feature space drift. 
+ 
+ 
+ % Building on this, we further guide a module-level robustness analysis of the parameters. By perturbing specific regions of the model, we monitor the changes in classifier performance to measure the robustness of different modules. The analysis reveals a clear pattern: Modules in shallower layers are more sensitive to perturbations, while those in deeper layers demonstrate greater robustness.
+
+
+
+
+ % and validate this phenomenon through quantitative experiments.
+
+
+
+
+% 受到最近工作的启发,一方面,
+% 另一方面, 。
+% 基于这些观点，我们通过在良性-恶意指令对的隐层表示上训练二分类器来对安全特征空间进行建模。
+% 我们进一步比较了基于调优前后LLM训练的二分类器在各自表示空间以及彼此表示空间的分类性能。
+% 显著的安全特征空间漂移悲观测到，具体表现为其分类器在各自的表示空间均有接近100%的分类准确率但在彼此的表示空间分类性能均有不同程度的下降。
+% 基于此，我们
+
+
+
+
+
+
+
+
+%方法
+
+
+%实验结果的简介
+
+
+
+
+
+
+
+% the identified security-related sensitive parameters during IFT, but without any results.
+
+
+% However, these approaches still leave significant room for improvement in mitigating the security risks of fine-tuned LLMs. In particular, post-training methods sometimes lead to a notable degradation in the language capabilities or task performance of the fine-tuned models. 
+
+% On the other hand, training-based methods, such as Work A, have  at the neuron level and froze them during training. However, this strategy has not yielded meaningful results. In contrast, our research makes a pioneering contribution by filling the gap in training-based approaches, significantly reducing security risks while ensuring that the task performance of the fine-tuned models remains intact.
+
+
+
+
+
+% To address this challenge, current efforts focused more on pre-training and post-training methods, such as incorporating security-related data into the training set or guiding the re-alignment of security-related parameters. 
+% However, these methods still leave significant room for improvement in mitigating the security risk.
+% Notably, post-training methods sometimes even lead to a notable degradation in the task performance of tuned LLMs.
+% Moreover, regarding the in-training methods, work A has made a preliminary attempt, freezing security-related sensitive parameters during training. 
+% But unfortunately, such a strategy has not yielded meaningful results.
+
+
+
+

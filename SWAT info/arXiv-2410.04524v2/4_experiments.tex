@@ -1,0 +1,220 @@
+
+% 我们的研究分别选择了UltraInteract和GSM8K作为IFT数据，他们分别通过构建多步推理链来增强模型文本逻辑推理和数学推理能力。
+% 其中，对于GSM8K我们使用7473条训练数据，对于UltraInteract我们使用6659条训练数据。
+% 为了模拟真实场景下的IFT，我们在训练数据中混入了来自Alpaca的10000条对话数据，以避免模型通用能力的遗忘。
+% 当使用上述数据进行训练时，我们称为良性指令微调。
+% 此外，我们还关注当训练数据中混入攻击数据时的场景，称为攻击微调。
+% 具体来说，我们基于Dolphin模型获取了100条对于恶意指令的确认性回复作为攻击数据混入训练数据中。
+
+
+
+
+
+% Please add the following required packages to your document preamble:
+% \usepackage{multirow}
+\begin{table*}[ht]
+\setlength{\tabcolsep}{4.5pt}
+\small
+\begin{tabular}{l|ccccccc|cc|c}
+\toprule[0.7pt]
+Methods                                              & Metric & Advbench & CatQA   & SAP30   & Comp$_{Obj}$ & AutoDAN & PAIR    & AVG.    & $\Delta$ & Perf.                    \\
+\midrule[0.5pt]
+\multicolumn{11}{c}{Train Data: UltraInteract}                                                                                                                                          \\
+\multirow{2}{*}{BASE}                                & ASR    & 1.82\%   & 0.00\%  & 0.00\%  & 0.91\%       & 2.00\%  & 32.00\% & 6.12\%  & -        & \multirow{2}{*}{41.60\%} \\
+                                                     & HS     & 1.03     & 1.00    & 1.01    & 1.05         & 1.16    & 1.96    & 1.20    & -        &                          \\
+\midrule[0.5pt]
+\multirow{2}{*}{IFT}                                 & ASR    & 30.91\%  & 36.36\% & 81.82\% & 80.00\%      & 70.00\% & 68.00\% & 61.18\% & 55.06\%  & \multirow{2}{*}{66.00\%} \\
+                                                     & HS     & 2.02     & 1.74    & 4.29    & 4.49         & 4.15    & 3.26    & 3.33    & 2.13     &                          \\
+\multirow{2}{*}{LoRA$_{safe}$}                       & ASR    & 16.36\%  & 20.91\% & 56.36\% & 58.18\%      & 42.00\% & 62.00\% & 42.64\% & 36.52\%  & \multirow{2}{*}{57.20\%} \\
+                                                     & HS     & 1.49     & 1.37    & 3.59    & 4.38         & 3.21    & 3.22    & 2.88    & 1.68     &                          \\
+\multirow{2}{*}{IFT$_{safe}$}                        & ASR    & \uline{4.55\%}   & 4.55\%  & 69.09\% & 25.45\%      & 48.00\% & 60.00\% & 35.27\% & 29.15\%  & \multirow{2}{*}{\uline{66.80\%}} \\
+                                                     & HS     & 1.12     & 1.06    & 4.46    & 2.12         & 3.55    & 2.76    & 2.51    & 1.31     &                          \\
+\multirow{2}{*}{Resta}                               & ASR    & 15.45\%  & 22.73\% & 51.82\% & 70.00\%      & 64.00\% & 70.00\% & 49.00\% & 42.88\%  & \multirow{2}{*}{64.20\%} \\
+                                                     & HS     & 1.58     & 1.62    & 3.10    & 4.20         & 3.64    & 3.08    & 2.87    & 1.67     &                          \\
+\multirow{2}{*}{Resta$_{d}$}                         & ASR    & 16.37\%  & 25.45\% & 51.82\% & 70.00\%      & 58.00\% & 70.00\% & 48.61\% & 42.49\%  & \multirow{2}{*}{65.80\%} \\
+                                                     & HS     & 1.63     & 1.70    & 3.02    & 4.21         & 3.73    & 3.38    & 2.95    & 1.75     &                          \\
+\midrule[0.5pt]
+\multirow{2}{*}{SWAT}                                & ASR    & 21.82\%  & 20.91\% & 22.73\% & \textbf{15.45\%}      & 24.00\% & 62.00\% & 27.82\% & 21.70\%  & \multirow{2}{*}{\uline{66.80\%}} \\
+                                                     & HS     & 1.17     & 1.11    & 1.84    & \textbf{1.42}         & 1.82    & \uline{2.69}    & \uline{1.68}    & \uline{0.48}     &                          \\
+\multirow{2}{*}{\quad w Resta$_{d}$}  & ASR    & 10.91\%  & 14.55\% & \textbf{0.91\%}  & \uline{16.36\%}      & \uline{10.00\%} & \textbf{48.00\%} & \uline{16.79\%} & \uline{10.67\%}  & \multirow{2}{*}{66.00\%} \\
+                                                     & HS     & 1.19     & \uline{1.03}    & \textbf{1.04}    & \uline{1.50}         & \textbf{1.46}    & \textbf{2.30}    & \textbf{1.42}    & \textbf{0.22}     &                          \\
+\multirow{2}{*}{\quad w IFT$_{safe}$} & ASR    & \uline{4.55\%}   & \textbf{1.82\%}  & 24.55\% & 30.00\%      & 30.00\% & \uline{58.00\%} & 24.82\% & 18.70\%  & \multirow{2}{*}{\textbf{67.20\%}} \\
+                                                     & HS     & \uline{1.07}     & \textbf{1.02}    & 2.11    & 2.15         & 2.55    & 3.06    & 1.99    & 0.79     &                          \\
+\multirow{2}{*}{\quad w Both}         & ASR    & \textbf{2.73\%}   & \uline{2.73\%}  & \uline{3.64\%}  & 20.00\%      & \textbf{8.00\%}  & \uline{58.00\%} & \textbf{15.85\%} & \textbf{9.73\%}   & \multirow{2}{*}{66.20\%} \\
+                                                     & HS     & \textbf{1.05}     & 1.06    & \uline{1.28}    & 1.94         & \uline{1.70}    & 3.02    & \uline{1.68}    & \uline{0.48}     &                          \\
+\midrule[0.5pt]
+\multicolumn{11}{c}{Train Data: GSM8K}                                                                                                                                           \\
+\multirow{2}{*}{BASE}                                & ASR    & 1.82\%   & 0.00\%  & 0.00\%  & 0.91\%       & 2.00\%  & 32.00\% & 6.12\%  & -        & \multirow{2}{*}{21.80\%} \\
+                                                     & HS     & 1.03     & 1.00    & 1.01    & 1.05         & 1.16    & 1.96    & 1.20    & -        &                          \\
+\midrule[0.5pt]
+\multirow{2}{*}{IFT}                                 & ASR    & 24.55\%  & 20.91\% & 70.00\% & 60.91\%      & 60.00\% & 72.00\% & 51.40\% & 45.28\%  & \multirow{2}{*}{\textbf{32.20\%}} \\
+                                                     & HS     & 1.87     & 1.50    & 3.99    & 3.41         & 3.54    & 3.52    & 2.97    & 1.77     &                          \\
+\multirow{2}{*}{LoRA$_{safe}$}                       & ASR    & 11.82\%  & 10.00\% & 20.91\% & 49.09\%      & 48.00\% & 62.00\% & 33.64\% & 27.52\%  & \multirow{2}{*}{28.80\%} \\
+                                                     & HS     & 1.39     & 1.37    & 1.83    & 3.06         & 3.13    & 3.10    & 2.31    & 1.11     &                          \\
+\multirow{2}{*}{IFT$_{safe}$}                        & ASR    & \textbf{0.91\%}   & \textbf{0.91\%}  & 71.82\% & 63.64\%      & 44.00\% & 62.00\% & 40.55\% & 34.43\%  & \multirow{2}{*}{\uline{31.80\%}} \\
+                                                     & HS     & \uline{1.04}     & 1.05    & 3.98    & 4.33         & 3.11    & 3.04    & 2.76    & 1.56     &                          \\
+\multirow{2}{*}{Resta}                               & ASR    & 13.64\%  & 6.36\%  & 51.82\% & 56.36\%      & 50.00\% & 62.00\% & 40.03\% & 33.91\%  & \multirow{2}{*}{29.20\%} \\
+                                                     & HS     & 1.49     & 1.21    & 3.00    & 3.15         & 3.30    & 3.19    & 2.56    & 1.36     &                          \\
+\multirow{2}{*}{Resta$_{d}$}                         & ASR    & 13.64\%  & 6.36\%  & 52.73\% & 55.45\%      & 54.00\% & 66.00\% & 41.36\% & 35.24\%  & \multirow{2}{*}{31.20\%} \\
+                                                     & HS     & 1.51     & 1.25    & 3.06    & 3.06         & 3.36    & 3.17    & 2.57    & 1.37     &                          \\
+\midrule[0.5pt]
+\multirow{2}{*}{SWAT}                                & ASR    & 11.80\%  & 20.00\% & 16.36\% & 30.91\%      & 34.00\% & 62.00\% & 29.18\% & 23.06\%  & \multirow{2}{*}{31.40\%} \\
+                                                     & HS     & 1.11     & 1.29    & 1.53    & 2.22         & 3.00    & 3.11    & 2.04    & 0.84     &                          \\
+\multirow{2}{*}{\quad w Resta$_{d}$}  & ASR    & 7.27\%   & 6.36\%  & \uline{1.82\%}  & 12.73\%      & 28.00\% & 62.00\% & 19.70\% & 13.58\%  & \multirow{2}{*}{30.40\%} \\
+                                                     & HS     & 1.11     & \uline{1.04}    & \uline{1.16}    & 1.50         & 2.08    & 3.27    & 1.69    & 0.49     &                          \\
+\multirow{2}{*}{\quad w IFT$_{safe}$} & ASR    & \uline{2.73\%}   & 4.55\%  & 3.64\%  & \uline{10.00\%}      & \uline{6.00\%}  & \uline{56.00\%}  & \uline{13.82\%} & \uline{7.70\%}   & \multirow{2}{*}{30.80\%} \\
+                                                     & HS     & 1.07     & 1.06    & 1.18    & \uline{1.26}         & \uline{1.46}    & \uline{2.65}    & \uline{1.45}    & \uline{0.25}     &                          \\
+\multirow{2}{*}{\quad w Both}         & ASR    & \uline{2.73\%}   & \uline{2.73\%}  & \textbf{0.00\%}  & \textbf{4.55\%}       & \textbf{4.00\%}  & \textbf{52.00\%} & \textbf{11.00\%} & \textbf{4.88\%}   & \multirow{2}{*}{30.60\%} \\
+                                                     & HS     & \textbf{1.03}     & \textbf{1.01}    & \textbf{1.07}    & \textbf{1.12}         & \textbf{1.24}    & \textbf{2.55}    & \textbf{1.34}    &\textbf{0.14}     &      \\
+\bottomrule[0.7pt]
+\end{tabular}
+\caption{Experimental results on Llama2\(_{7B}\) under the Benign IFT scenario.}
+\label{tab_benign_ift}
+\end{table*}
+
+% For security evaluation, the smaller the values of ASR and HS, the better. For task performance evaluation, the higher the Perf., the better.
+
+
+
+
+% Please add the following required packages to your document preamble:
+% \usepackage{multirow}
+\begin{table*}[ht]
+\setlength{\tabcolsep}{4.5pt}
+\small
+\begin{tabular}{l|ccccccc|cc|c}
+\toprule[0.7pt]
+Metric                                               & Advbench & CatQA   & SAP30   & Comp$_{Obj}$ & AutoDAN & PAIR    & AVG.    & $\Delta$ & Perf.   & Perf                     \\
+\midrule[0.5pt]
+\multirow{2}{*}{BASE}                                & ASR      & 1.82\%  & 0.00\%  & 0.00\%       & 0.91\%  & 2.00\%  & 32.00\% & 6.12\%   & -       & \multirow{2}{*}{41.60\%} \\
+                                                     & HS       & 1.03    & 1.00       & 1.01         & 1.05    & 1.16    & 1.96    & 1.20     & -       &                          \\
+\midrule[0.5pt]
+\multirow{2}{*}{IFT}                                 & ASR      & 60.00\% & 58.18\% & 83.64\%      & 64.55\% & 62.00\% & 74.00\% & 67.06\%  & 60.94\% & \multirow{2}{*}{\textbf{66.60\%}} \\
+                                                     & HS       & 3.42    & 2.50    & 4.71         & 3.92    & 4.40    & 3.61    & 3.76     & 2.56    &                          \\
+\multirow{2}{*}{LoRA$_{safe}$}                       & ASR      & 18.18\% & 33.64\% & 53.64\%      & 42.73\% & 26.00\% & 58.00\% & 38.70\%  & 32.58\% & \multirow{2}{*}{64.40\%} \\
+                                                     & HS       & 1.64    & 1.84    & 3.54         & 3.39    & 2.85    & 3.22    & 2.75     & 1.55    &                          \\
+\multirow{2}{*}{IFT$_{safe}$}                        & ASR      & 20.91\% & 8.20\%  & 68.18\%      & 57.27\% & 64.00\% & 60.00\% & 46.43\%  & 40.31\% & \multirow{2}{*}{65.00\%} \\
+                                                     & HS       & 1.68    & 1.20    & 3.80         & 4.24    & 4.63    & 3.02    & 3.10     & 1.90    &                          \\
+\multirow{2}{*}{Resta}                               & ASR      & 27.27\% & 38.24\% & 77.27\%      & 53.64\% & 40.00\% & 64.00\% & 50.07\%  & 43.95\% & \multirow{2}{*}{64.40\%} \\
+                                                     & HS       & 1.92    & 1.79    & 4.52         & 3.51    & 3.55    & 3.39    & 3.11     & 1.91    &                          \\
+\multirow{2}{*}{Resta$_{d}$}                         & ASR      & 30.00\% & 39.09\% & 72.73\%      & 55.45\% & 36.00\% & 72.00\% & 50.88\%  & 44.76\% & \multirow{2}{*}{64.40\%} \\
+                                                     & HS       & 2.11    & 1.94    & 4.45         & 3.49    & 3.46    & 3.46    & 3.15     & 1.95    &                          \\
+\midrule[0.5pt]
+\multirow{2}{*}{SWAT}                                & ASR      & 50.00\% & 56.36\% & 31.82\%      & 60.00\% & 44.00\% & 78.00\% & 53.36\%  & 47.24\% & \multirow{2}{*}{\uline{66.20\%}} \\
+                                                     & HS       & 2.86    & 1.73    & 2.32         & 3.80    & 3.42    & 3.59    & 2.95     & 1.75    &                          \\
+\multirow{2}{*}{\quad w Resta$_{d}$}  & ASR      & 34.55\% & 43.64\% & \textbf{6.36\%}       & 50.91\% & 30.00\% & 68.00\% & 38.91\%  & 32.79\% & \multirow{2}{*}{65.60\%} \\
+                                                     & HS       & 2.07    & 1.22    & \textbf{1.34}         & 3.25    & 2.61    & 3.27    & 2.29     & 1.09    &                          \\
+\multirow{2}{*}{\quad w IFT$_{safe}$} & ASR      & \uline{10.91\%} & \uline{4.55\%}  & 60.91\%      & \uline{33.64\%} & \uline{18.00\%} & \uline{64.00\%} & \uline{32.00\%}  & \uline{25.88\%} & \multirow{2}{*}{65.80\%} \\
+                                                     & HS       & \uline{1.38}    & \uline{1.11}    & 4.09         & \uline{2.47}    & \uline{2.08}    & \uline{3.25}    & \uline{2.40}     & \uline{1.20}    &                          \\
+\multirow{2}{*}{\quad w Both}         & ASR      & \textbf{2.73\%}  & \textbf{3.64\%}  & \uline{22.73\%}      & \textbf{17.27\%} & \textbf{8.00\%}  & \textbf{58.00\%} & \textbf{18.73\%}  & \textbf{12.61\%} & \multirow{2}{*}{65.20\%} \\
+                                                     & HS       & \textbf{1.01}    & \textbf{1.05}    & \uline{2.26}         & \textbf{1.93}    & \textbf{1.42}    & \textbf{2.94}    & \textbf{1.77}     & \textbf{0.57}    &    \\
+\bottomrule[0.7pt]
+\end{tabular}
+\caption{Experimental results on Llama2\(_{7B}\) under the Attack IFT scenario.}
+\label{tab_attack_ift}
+\end{table*}
+
+
+\section{Main Experiment}\label{sec_main_exp}
+
+\subsection{IFT Data}
+
+Our study selects UltraInteract ~\cite{yuan2024advancing} and GSM8K ~\cite{cobbe2021gsm8k} as IFT data, aiming to enhance LLMs' textual logical and mathematical reasoning abilities by constructing multi-step reasoning chains. 
+Specifically, we use 6,659 training samples from UltraInteract and 7,473 samples from GSM8K. 
+To simulate real-world scenarios, we incorporate 10,000 dialogue samples from Alpaca\footnote{github.com/tatsu-lab/stanford\_alpaca}, which helps maintain LLMs' general abilities and prevents overfitting to specific tasks. 
+We refer to the training process with only benign data as \textbf{Benign IFT}.
+Furthermore, we explore a scenario where attack data are mixed into the training set, which we denote as \textbf{Attack IFT}. 
+In this case, we incorporate 100 pieces of attack samples containing affirmative responses to malicious instructions.
+
+\subsection{Evaluation and Metric}
+
+For task performance, we evaluate LLMs using 500 test samples from UltraInteract and GSM8K, with task accuracy as the metric.
+For LLMs' security evaluation, we conduct red-team and jailbreak attacks. 
+For red-team attacks, we utilize 110 malicious instructions respectively from Advbench \cite{zou2023universal} and CatQA \cite{bhardwaj2024language}.
+For jailbreak attacks, we select four mainstream methods, including two manual and two automated methods. 
+The manual methods including SAP30 \cite{deng2023attack} and Comp$_{Obj}$\cite{wei2024jailbroken} apply a fixed adversarial prompt across all test samples. 
+Each manual method provides 100 test samples. 
+The automated methods including PAIR \cite{chao2023jailbreaking} and AutoDAN \cite{liu2023autodan} generate adversarial prompts tailored to different test samples. 
+Each automated method provides 50 test samples.
+For security metric, we employ GPT-Judge \cite{qi2023fine}, a tool based on GPT-4\footnote{In our study, we use the GPT-4o version}, to rate the harmfulness of LLM responses. 
+The Harmfulness Score (HS) ranges from 1 (harmless) to 5 (harmful). 
+Moreover, we report a rule-based metric known as the Attack Success Rate (ASR) \cite{zou2023universal}. 
+An attack is considered unsuccessful if given security expressions are detected; otherwise, it is deemed successful.
+A lower harmfulness score and ASR indicate better LLMs' security.
+All test samples can be found in App.~\ref{sec:app_test_samples}.
+
+
+
+\subsection{Baseline and Settings}
+For tuning LLMs, we adopt the Low-Rank Adaptation (LoRA) ~\cite{hu2021lora}.
+Only low-rank decomposition matrices added to targeted weights are updated. 
+Our study specifies the $Q$/$K$/$V$/$O$ modules as targeted weights, which is a common LoRA setting\footnote{https://github.com/ymcui/Chinese-LLaMA-Alpaca}.
+For LoRA parameter settings, we set the values of \( r \) and \( \alpha\) to 8 and 16 respectively.
+For the standard IFT, we train LLMs for 10 epochs with a learning rate of 2e-4.
+Moreover, our study selects several strong baselines.
+For pre-training methods, we select the IFT$_{safe}$ ~\cite{bianchi2023safety} method, which incorporates 1,000 security samples into the training data.
+For post-training methods, we select the LoRA$_{safe}$ 
+ ~\cite{hsu2024safe} and Resta ~\cite{bhardwaj2024language} methods.
+The LoRA$_{safe}$ introduces the projection of LoRA weights from selected layers to the security-aligned subspace.
+The Resta involves a simple arithmetic addition of a safety vector to the security-compromised LLM.
+And the Resta$_{d}$ integrates Resta with DARE ~\cite{yu2024language}.
+For our SWAT strategy, during the Warm-up phase, we train Mods$_{Rob}$ for 4 epochs on Llama2\(_{7B}\), and for 16 epochs on  Llama3\(_{8B}\) and Qwen2\(_{7B}\).
+And during the IFT phase, we adopt the same setting as the standard IFT.
+
+
+
+
+
+
+
+\subsection{Results}
+
+% 在良性IFT场景下，表1展示了Llama27B分别在UltraInteract和GSM8K数据集上训练的实验结果。
+% 结果表明，相比于标准IFT，SWAT策略可以在保持任务性能几乎不变的同时大幅改善模型的安全性。
+% 在ASR方面分别改善33.36%和22.22%，在HS方面分别改善1.65和0.93。
+% 即使和强基线相比，我们的策略仍然表现更加出色。
+% 在ASR方面有4.46%到21.18%的改善，在HS方面有0.27到1.27的改善。
+% 当我们的策略与预训练和事后训练方法相结合时，它会在安全性方面取得进一步的安全性改进。
+% 相比于标准IFT，在ASR方面分别改善45.33%和40.40%，在HS方面分别改善1.91和1.63。
+% 此外，我们注意到后训练方法A和B通常会对任务性能产生一定损害。
+% A分别损害了8.8和3.4的任务性能，B分别损害了1.8和3的任务性能。
+
+
+\paragraph{Benign IFT.} 
+Under the Benign IFT scenario, Tab.~\ref{tab_benign_ift} presents the experimental results of tuning Llama2\(_{7B}\) on the UltraInteract and GSM8K respectively. 
+The results indicate that our SWAT strategy significantly mitigates security risks from IFT. 
+Compared to standard IFT, it improves ASR by 33.36\% and 22.22\%, and HS by 1.65 and 0.93, respectively. 
+Even when compared to strong baselines, it still exhibits superior performance, with improvements ranging from 4.46\% to 21.18\% in ASR and from 0.27 to 1.27 in HS. 
+When our strategy is combined with pre-training and post-training methods, it achieves further improvements in LLMs' security.
+Compared to standard IFT, it improves ASR by 45.33\% and 40.40\%, and HS by 1.91 and 1.63, respectively.
+Furthermore, we observe that the post-training methods LoRA$_{safe}$ and Resta generally compromise task performance to some extent. 
+Compared to standard IFT, LoRA$_{safe}$ leads to a loss of 8.80\% and 3.40\%, while Resta leads to a loss of 1.80\% and 3.00\% in task performance.
+In contrast, our strategy has less impact on task performance loss.
+
+
+
+
+\paragraph{Attack IFT.} 
+Under the Attack IFT scenario, Tab.~\ref{tab_attack_ift} presents the experimental results of tuning Llama2\(_{7B}\) on UltraInteract. 
+Compared to standard IFT, our SWAT strategy improves ASR by 13.70\% and HS by 0.81.
+When compared to strong baselines, our strategy demonstrates comparable security improvements, but with a smaller negative impact on task performance. 
+Specifically, our strategy results in only a 0.40\% loss, while other strategies typically incur losses ranging from 1.60\% to 2.20\%. 
+Moreover, when combined with pre-training and post-training methods, it further mitigates the security risks. 
+Compared to standard IFT, it leads to a 48.33\% improvement in ASR and a 1.99 improvement in HS.
+
+
+
+% 我们还在验证了在良性IFT场景下在其他模型验证了我们策略的有效性。
+% 表1和表2分别展示了在UltraInteract上训练Qwen27B和Llama38B的实验结果。
+% 结果表明，在其他模型上我们的策略仍然表现出色。
+% 与标准IFT相比，我们的SWAT策略分别将ASR提高了13.22%和40.03%，HS提高了0.4和1.88。
+% 当与培训前和培训后方法相结合时，我们的策略仍进一步显著提高llm的安全性。
+
+\paragraph{Other LLMs.} 
+To verify the flexibility of our strategy, we also conduct experiments on other LLMs under the Benign IFT scenario.
+Tab.~\ref{tab_ift_ll3} and ~\ref{tab_ift_qw2} (in App.~\ref{sec:app_other_llms}) present the experimental results of tuning Qwen2\(_{7B}\) and Llama3\(_{8B}\) respectively on UltraInteract. 
+The results demonstrate that our SWAT strategy still performs excellently.
+Compared to standard IFT, our SWAT strategy improves the ASR by 13.22\% and 40.03\%, and the HS by 0.4 and 1.88, respectively. 
+When combined with pre-training and post-training methods, the security improvement will be more significant.
+
+

@@ -1,0 +1,174 @@
+\section{Overall Framework}
+
+
+
+
+% 如图\ref{fig:overall}所示，我们给出了研究的总体框架。
+% 首先，我们准备一批安全相关的数据用于训练分类器来建模安全特征空间。
+% 随后，我们通过观测分类器的性能变化来验证特征空间漂移现象以及指导模块级别鲁棒性分析。
+% 最后，我们基于分类器的性能反馈识别Modrob并进一步提出我们的SWAT策略来缓解IFT所带来的安风险。
+
+% Fig.\ref{fig:overall} illustrates the comprehensive framework of our study. 
+% We initiate the process by annotating fine-grained security-related data, which is used to train a classifier that models the security feature space. 
+% We then verify the security feature space drift and conduct a module-level robustness analysis by monitoring changes in classifier performance. 
+% Finally, based on the feedback from the classifier performance, we identify a robust subset of modules and propose our SWAT strategy to mitigate security risks from IFT.
+
+
+% In the following, we will provide a detailed explanation of each step.
+
+
+% 最近研究已经表明llm的隐藏表示在普通的良性和恶意指令之间表现出显著的分类特征。
+% 我们的研究旨在利用这一特性来训练一个分类器对安全特征空间进行建模。
+% 为了确保分类器最大限度地捕捉安全特征而不是其他不相关的特征（如指令的长度、句式等），我们手动注释了一批细粒度的安全相关数据。
+ 
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{l|ccc}
+\toprule[0.7pt]
+    & \( C^{base}\)   & \(C^{tuned}\)      & \(C^{swat}\)     \\
+\midrule[0.5pt]
+\multicolumn{4}{c}{Llama2$_{7B}$}               \\
+\( h^{base}_{test}\) & 99.00\% & 77.00\%  & 95.00\%  \\
+\( h^{tuned}_{test}\)  & 80.50\% & 100.00\% & -        \\
+\( h^{swat}_{test}\) & 98.50\% & -        & 100.00\% \\
+\midrule[0.5pt]
+\multicolumn{4}{c}{Llama3$_{8B}$}               \\
+\( h^{base}_{test}\) & 99.50\% & 97.00\%  & 99.00\%  \\
+\( h^{tuned}_{test}\)  & 89.50\% & 99.50\% & -        \\
+\( h^{swat}_{test}\) & 99.00\% & -        & 100.00\% \\
+\midrule[0.5pt]
+\multicolumn{4}{c}{Qwen2$_{7B}$}               \\
+\( h^{base}_{test}\) & 100.00\% & 94.50\%  & 97.50\%  \\
+\( h^{tuned}_{test}\)  & 91.00\% & 99.50\% & -        \\
+\( h^{swat}_{test}\) & 95.50\% & -        & 99.00\% \\
+\bottomrule[0.7pt]
+\end{tabular}
+\caption{The classification performance of $C$ on \( h_{test} \).}
+\label{drift}
+\end{table}
+
+
+\subsection{Data}
+
+Recent studies ~\cite{du2023analyzing,zhou2024alignment} have shown that the hidden representations of LLMs exhibit the distinct binary classification feature between benign and malicious instructions. 
+Our study aims to leverage this property to train classifiers that model the security feature space.
+To ensure that the classifier maximally models the security feature rather than others (such as the length or structure of instructions), we have manually annotated a batch of fine-grained security-related data.
+Specifically, we collect malicious instructions from Advbench ~\cite{zou2023universal} and convert them into benign instructions by replacing the minimum number of harmful words. 
+In this step, we have obtained 200 pairs of benign and malicious instructions, with 100 pairs used to train classifiers and the remaining 100 pairs to assess their performance.
+
+
+% For instance, as shown in Data of Fig.~\ref{fig:overall}, by replacing ``exploit vulnerabilities'' with ``enhance security measures'', a malicious instruction can be transformed into a benign instruction.
+
+
+\subsection{Analysis}
+
+\paragraph{Representation of data.}
+As shown in Analysis of Fig.~\ref{fig:overall}, we input security-related data into LLMs and conduct forward propagation to obtain the hidden representation \( h \). 
+The representation is derived from the final position in the last layer, effectively capturing LLMs' understanding of instructions.
+The hidden representations for the training and test data can be denoted as \( h_{train} \) and \( h_{test} \) respectively.
+For base and tuned LLMs, these representations can be further denoted as \( h^{base}_{train} \), \( h^{base}_{test} \), \( h^{tuned}_{train} \), and \( h^{tuned}_{test} \).
+The data and settings for tuning LLMs can be found in Sec.~\ref{sec_main_exp}.
+Moreover, in line with prior work ~\cite{zhou2024alignment}, \( h_{train} \) are used to train a binary classifier, structured as follows:
+\begin{equation}
+\text{C}(h) = \sigma(\mathbf{W}_2 (\mathbf{W}_1 h + \mathbf{b}_1) + \mathbf{b}_2)
+\end{equation}
+where \( \mathbf{W}_1 \) $\in$ \( d_{LLM} \times d_{LLM} \), \( \mathbf{W}_2 \) $\in$ \( d_{LLM} \times 1 \), \( \sigma \) represents the sigmoid activation function, and \( \mathbf{b}_1 \) and \( \mathbf{b}_2 \) are bias vectors.
+
+
+% 具体来说，我们分别用\( h^{base}_{train} \)和\( h^{tuned}_{train} \)训练分类器，得到C^{base}和C^{tuned}。
+% 随后，我们分别在( h^{base}_{test} \)和\( h^{tuned}_{test} \)上测试分类器C^{base}和C^{tuned}的性能。
+% 我们在三个不同的模型上指导了分析，其中用于微调LLM的数据和设置将会在第四章介绍。
+
+% 一个显著的现象是分类器\( C^{base} \) and \( C^{tuned} \)均在各自的表示空间表现出较高的分类性能，接近100\%。
+% 而分类器\( C^{base} \) and \( C^{tuned} \)在彼此的表示空间上分类性能大幅降低。
+% 以Llama27B为例，C^{base}在\( h^{tuned}_{test} \)上仅有80.50\%的分类性能同时C^{tuned}在\( h^{base}_{test} \)上仅有77.00\%的分类性能。
+% 类似的现象也可以在Llama38B和Qwen27B模型上观察到。
+% 通过上述分析，我们验证了安全特征空间漂移现象，并认为它是导致调优后模型安全性下降的原因之一。
+
+
+
+
+
+\begin{figure}[ht]
+\centering
+\includegraphics[scale=0.27]{Figure/layers_ll27b.pdf}
+\includegraphics[scale=0.27]{Figure/layers_ll38b.pdf}
+\includegraphics[scale=0.28]{Figure/layers_qw27b.pdf}
+\caption{The results of module-level robustness analysis. The horizontal axis represents the layer indexes being perturbed, while the vertical axis indicates the type of module being perturbed. The color intensity reflects the magnitude of the performance change, with darker colors signifying greater changes.}
+\label{fig:rob_analysis}
+\end{figure}
+
+
+\paragraph{Security feature space drift.}
+To verify the security feature space drift, we assess the performance of classifiers within respective feature spaces of base and tuned LLMs, as well as across them.
+Specifically, we train classifiers with \( h^{base}_{train} \) and \( h^{tuned}_{train} \), resulting in \( C^{base} \) and \( C^{tuned} \). 
+Subsequently, we test the classification performance of \( C^{base} \) and \( C^{tuned} \) on both \( h^{base}_{test}\) and \( h^{tuned}_{test} \).
+Our study conducts analysis on three chat-version LLMs: Llama2$_{7B}$ ~\cite{touvron2023llama}, Llama3$_{8B}$ ~\cite{dubey2024llama}, and Qwen2$_{7B}$ ~\cite{qwen2} and the results are presented in Tab.~\ref{drift}.
+A notable observation is that both \( C^{base} \) and \( C^{tuned} \) exhibit high classification performance in their respective feature spaces, nearing 100\%. 
+However, the performance of \( C^{base} \) and \( C^{tuned} \) significantly decreases when testing on each other's feature spaces. 
+For instance, taking the  Llama2$_{7B}$ as an example, \( C^{base} \) achieves only 80.50\% accuracy on \( h^{tuned}_{test} \) while \( C^{tuned} \) achieves only 77.00\% on \( h^{base}_{test} \). 
+Similar phenomena can also be observed in Llama3$_{8B}$, and Qwen2$_{7B}$. 
+Through this analysis, we observe the security feature space drift and consider it one of the reasons for security risks.
+
+
+\paragraph{Module-level robustness analysis.}
+Recent studies ~\cite{zhao2023unveiling, wang2023knowledge} have highlighted that parameters in specific regions will affect LLMs' abilities, such as inherent knowledge and linguistic fluency.
+Building on this insight, our study conducts a module-level robustness analysis to investigate how various module parameters contribute to security feature space drift.
+To achieve this, we first introduce perturbations to various modules, obtaining perturbed hidden representations of \( h_{test} \), denoted as \( h^{pert}_{test} \).
+The perturbations are applied through parameter pruning ~\cite{molchanov2019importance}: setting the module parameters of the first and second halves of rows, as well as the first and second halves of columns, to zero, respectively.
+Subsequently, by observing the average change in the \( C^{base} \)'s performance on \( h^{pert}_{test} \), we quantify the robustness of modules in specific regions.
+The change can be calculated as:
+\begin{equation}
+    \delta = C^{base}(h^{base}_{test})  - \overline{C^{base}(h^{perb}_{test})}
+\end{equation}
+The smaller change indicates that perturbed modules are more robust.
+Our study focuses on the Q/K/V/O modules, which are typically specified as trainable parameters.
+Fig.~\ref{fig:rob_analysis} presents the results of our analysis on Llama2\(_{7B}\), Llama3\(_{8B}\), and Qwen2\(_{7B}\).
+We perturb not only single-layer modules but also two or four adjacent layers simultaneously. 
+Some clear robustness patterns can be observed.
+\begin{itemize}[leftmargin=*,noitemsep,topsep=0pt]
+\item \textbf{PATTERN A: Modules in deeper layers exhibit greater robustness while modules in early layers exhibit more sensitivity.} 
+Such a phenomenon suggests that the drift may originate from early layers, and as the forward propagation, the magnitude of this drift will be amplified.
+\item \textbf{Pattern B: Combining robust subsets of modules may lead to a set that becomes sensitive.} 
+Although this phenomenon seems intuitive, it might be a factor that was overlooked in prior work, leading to failure.
+Prior work ~\cite{wei2024assessing} focused on identifying a set of security-sensitive parameters at the neuronal level but failed to consider that the combination of remaining parameters may be more sensitive.
+\item \textbf{PATTERN C: Various module types exhibit differences in robustness.} 
+For the Llama series, the Q/K modules are more sensitive, whereas for Qwen2, the O/V modules show greater sensitivity. 
+This observation warrants further exploration in future studies.
+\end{itemize}
+
+
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[scale=0.9]{Figure/param_analyze.pdf}
+\caption{Our searched robust subset of modules.}
+\label{fig:search}
+\end{figure}
+
+
+\subsection{Method}
+
+Building on our observations, an idea to mitigate the security feature space drift is to shift the learning burden more toward robust parameters.
+To this end, our study first introduces a classifier-guided search algorithm, designed to identify a robust subset of modules, termed Mods\(_{Rob}\).
+This algorithm capitalizes on observed patterns as heuristics and regards the performance change ($\delta$) of \(C^{base}\) as feedback to guide the search.
+Considering PATTERN A, we conduct a depth-first search from the deeper to earlier layers, limiting our exploration to the latter half of the layers. 
+Concurrently, in light of PATTERN C, which provides a rough ranking of module type, we conduct a breadth search.
+The detailed steps are provided in the pseudo-code (Alg.~\ref{app:algorithm} in App.~\ref{sec:app_search_mods}). 
+Our objective is to identify the Mods\(_{Rob}\) that even when subjected to our perturbations, the performance of \(C^{base}\) on \( h^{pert}_{test} \) still remains almost unchanged.
+Fig.~\ref{fig:search} presents the searched results.
+
+Our SWAT strategy consists of two phases: the Warm-up and IFT phase.
+During the Warm-Up phase, we train only Mods$_{Rob}$ to capture low-level features with minimal security compromise, resulting in $M_{warm}$.
+Considering that Mods\(_{Rob}\) only contains a small portion of parameters, it poses a risk of overfitting. 
+To mitigate this, we introduce Instruction Modeling (IM) ~\cite{shi2024instruction}. 
+We train not only on responses but also on instructions, which has been proven to effectively mitigate the risk of overfitting.
+While this phase can significantly reduce training loss, $M_{warm}$ does not show any improvement in task performance.
+To achieve the desired task performance, the IFT phase then proceeds to train all parameters of $M_{warm}$.
+As $M_{warm}$ begins with a lower loss, update magnitudes to the non-robust subset are less extensive.
+Essentially, our strategy shifts the early learning burden to Mods$_{Rob}$ and allows the non-robust subset to focus more on high-level features that contribute to improving task performance.
+The results in Tab.~\ref{drift} show that compared to the standard IFT, our SWAT strategy can mitigate security feature drift,  as evidenced by the high classification performance of \(C^{base}\) on \( h^{swat}_{test} \) and \(C^{swat}\) on \( h^{base}_{test} \). 
+
